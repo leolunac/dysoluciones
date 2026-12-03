@@ -1,3 +1,4 @@
+from .views_foto_perfil import mi_foto_tecnico
 from .reporte_administraciones_panel import reporte_administraciones_panel
 from .views_adjuntos_bitacora import adjuntar_bitacora, descargar_adjunto_bitacora
 from .views_historial_bitacora import historial_bitacora
@@ -58,6 +59,7 @@ from .views import (
 
 
 urlpatterns = [
+    path("tecnico/mi-foto/", mi_foto_tecnico, name="mi_foto_tecnico"),
     path("administraciones/unidades/", reporte_administraciones_panel, name="reporte_administraciones_panel"),
 
     path(

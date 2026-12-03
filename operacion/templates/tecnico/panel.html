@@ -319,10 +319,8 @@
         <div class="tecnico-identidad">
             <div class="tecnico-avatar" aria-hidden="true">
                 <span>{{ tecnico.iniciales }}</span>
-                {% if tecnico.foto %}
-                <img src="{{ tecnico.foto.url }}" alt="" width="76" height="76"
+                <img src="{% url 'mi_foto_tecnico' %}" alt="" width="76" height="76"
                      decoding="async" onerror="this.hidden=true;">
-                {% endif %}
             </div>
             <div>
             <h1>Panel Técnico</h1>
