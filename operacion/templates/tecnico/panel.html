@@ -55,6 +55,18 @@
             margin-bottom:18px;
         }
 
+        .tecnico-identidad{display:flex;align-items:center;gap:16px;min-width:0;}
+        .tecnico-avatar{position:relative;flex:0 0 76px;width:76px;height:76px;
+            border-radius:50%;overflow:hidden;background:rgba(255,255,255,.18);
+            border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;
+            color:#fff;font-size:1.5rem;font-weight:700;}
+        .tecnico-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+        .tecnico-avatar img[hidden]{display:none;}
+        @media(max-width:520px){
+            .tecnico-identidad{gap:12px;}
+            .tecnico-avatar{flex-basis:60px;width:60px;height:60px;font-size:1.2rem;}
+        }
+
         .hero h1{
             margin:0;
             font-size:1.55rem;
@@ -304,12 +316,21 @@
 
 
     <header class="hero">
-        <div>
+        <div class="tecnico-identidad">
+            <div class="tecnico-avatar" aria-hidden="true">
+                <span>{{ tecnico.iniciales }}</span>
+                {% if tecnico.foto %}
+                <img src="{{ tecnico.foto.url }}" alt="" width="76" height="76"
+                     decoding="async" onerror="this.hidden=true;">
+                {% endif %}
+            </div>
+            <div>
             <h1>Panel Técnico</h1>
             <p>
                 Bienvenido, <strong>{{ tecnico.nombre }}</strong>.
                 Aquí puede consultar y atender sus servicios asignados.
             </p>
+            </div>
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
     <a class="btn btn-light" href="{% url 'gestion_humana:mis_desprendibles' %}">Mis desprendibles</a>

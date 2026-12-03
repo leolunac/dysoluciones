@@ -6,6 +6,8 @@ from django.utils import timezone
 from datetime import time
 from decimal import Decimal
 from django.conf import settings
+from django.core.validators import FileExtensionValidator
+from .fotos_tecnicos import ruta_foto_tecnico, validar_tamano_foto_tecnico
 
 # =========================
 # CLIENTE
@@ -309,11 +311,24 @@ class Tecnico(models.Model):
 )
 
     nombre = models.CharField(max_length=200)
+    foto = models.ImageField(
+        "Foto de perfil", upload_to=ruta_foto_tecnico, blank=True,
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"]),
+                    validar_tamano_foto_tecnico],
+        help_text="Opcional. JPG, PNG o WebP, máximo 2 MB. Se muestra en el panel del técnico.",
+    )
     telefono = models.CharField(max_length=50)
     especialidad = models.CharField(max_length=200)
     valor_hora_diurna = models.DecimalField(max_digits=10, decimal_places=2)
     valor_hora_nocturna = models.DecimalField(max_digits=10, decimal_places=2)
     activo = models.BooleanField(default=True)
+
+    @property
+    def iniciales(self):
+        partes = self.nombre.split()
+        if not partes:
+            return "T"
+        return (partes[0][0] + (partes[-1][0] if len(partes) > 1 else "")).upper()
 
     def __str__(self):
         return self.nombre
