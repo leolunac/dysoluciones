@@ -357,6 +357,26 @@
         
     </header>
 
+    {% if devoluciones_pendientes %}
+    <section role="region" aria-labelledby="titulo-devoluciones" style="background:#fff7ed;border:1px solid #fdba74;border-left:5px solid #ea580c;border-radius:16px;padding:18px;margin-bottom:18px;">
+        <h2 id="titulo-devoluciones" style="margin:0 0 8px;font-size:1.15rem;color:#9a3412;">Tiene devolución pendiente. Favor legalizar.</h2>
+        <p style="margin:0 0 12px;">Estos accesorios tienen saldo pendiente después del informe. El aviso se retira cuando quien hizo la entrega confirme que los recibió.</p>
+        <div style="overflow-x:auto;">
+        <table style="width:100%;min-width:650px;border-collapse:collapse;background:#fff;">
+            <caption style="text-align:left;padding:8px;">Accesorios pendientes de devolución</caption>
+            <thead><tr><th scope="col">Remisión / unidad</th><th scope="col">Código</th><th scope="col">Accesorio</th><th scope="col">Cantidad pendiente</th><th scope="col">Entregado por</th></tr></thead>
+            <tbody>{% for detalle in devoluciones_pendientes %}
+            <tr style="border-top:1px solid #fed7aa;">
+                <td style="padding:10px;">{{ detalle.remision.numero_remision }}<br>{{ detalle.remision.cliente.nombre }}</td>
+                <td style="padding:10px;">{{ detalle.codigo_accesorio|default:"—" }}</td>
+                <td style="padding:10px;">{{ detalle.descripcion_accesorio }}</td>
+                <td style="padding:10px;text-align:center;font-weight:700;">{{ detalle.cantidad_pendiente|floatformat:2 }}</td>
+                <td style="padding:10px;">{% if detalle.remision.entregado_por %}{{ detalle.remision.entregado_por.get_full_name|default:detalle.remision.entregado_por.username }}{% else %}Sin responsable registrado: consulte a coordinación{% endif %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+    {% endif %}
+
     <section class="kpi-grid">
 
         <div class="kpi-card">

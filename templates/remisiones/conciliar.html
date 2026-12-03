@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load l10n %}
 
 {% block content %}
 
@@ -18,7 +19,7 @@
         </h1>
 
         <p style="margin:6px 0 0;">
-            Registre los accesorios utilizados y devueltos por el técnico.
+            Confirme únicamente los accesorios recibidos físicamente. El consumo proviene del informe técnico.
         </p>
     </div>
 
@@ -81,11 +82,18 @@
 
     <!-- CONCILIACIÓN -->
 
+    {% if not puede_recibir %}
+    <p role="status" style="background:#fff7ed;padding:14px;border-radius:8px;">Consulta: solo quien entregó los accesorios puede aceptar la devolución.
+        Entregado por: {{ remision.entregado_por|default:"Sin responsable registrado; requiere revisión administrativa" }}.</p>
+    {% endif %}
+    <p>La cantidad devuelta es el <strong>total acumulado recibido</strong>, incluyendo recepciones anteriores. No registre material que aún esté en poder del técnico.</p>
     <form method="post">
+        {% if not puede_recibir %}<fieldset disabled style="border:0;padding:0;margin:0;">{% endif %}
 
         {% csrf_token %}
 
         {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div role="alert" style="background:#fee2e2;padding:12px;margin-bottom:12px;">{{ formset.non_form_errors }}</div>{% endif %}
         {% if formset.errors %}
     <div style="
         background:#fee2e2;
@@ -263,7 +271,7 @@
         type="number"
         name="{{ detalle.prefix }}-cantidad_devuelta"
         id="id_{{ detalle.prefix }}-cantidad_devuelta"
-        value="{{ detalle.cantidad_devuelta.value|default_if_none:'0.00' }}"
+        value="{{ detalle.cantidad_devuelta.value|unlocalize|default_if_none:'0.00' }}"
         min="0"
         step="0.01"
         class="form-control cantidad-devuelta"
@@ -305,6 +313,13 @@
         </div>
 
 
+        {% if puede_recibir %}
+        <label style="display:block;background:#ecfdf5;padding:14px;margin:18px 0;border:1px solid #a7f3d0;border-radius:8px;">
+            <input type="checkbox" name="confirmar_recepcion">
+            Confirmo que recibí físicamente las cantidades adicionales indicadas. Se registrará mi usuario y la fecha de recepción.
+        </label>
+        {% endif %}
+        {% for detalle in formset %}{% if detalle.errors %}<div role="alert" style="background:#fee2e2;padding:8px;">{{ detalle.instance.descripcion_accesorio }}: {{ detalle.errors }}</div>{% endif %}{% endfor %}
         <!-- BOTONES -->
 
         <div style="
@@ -325,7 +340,7 @@
             </a>
 
 
-            <button type="submit"
+            {% if puede_recibir %}<button type="submit"
                     style="
                         border:0;
                         background:#08783e;
@@ -335,13 +350,27 @@
                         font-weight:700;
                         cursor:pointer;
                     ">
-                Guardar conciliación
-            </button>
+                Confirmar recepción y guardar
+            </button>{% endif %}
 
         </div>
 
+        {% if not puede_recibir %}</fieldset>{% endif %}
     </form>
 
+    <section style="background:white;padding:18px;margin-top:24px;border-radius:12px;">
+        <h2 style="font-size:20px;">Recepciones confirmadas</h2>
+        <p>Las devoluciones anteriores a esta mejora conservan sus cantidades; no se les asigna una confirmación nueva automáticamente.</p>
+        <div style="overflow-x:auto;"><table style="width:100%;min-width:650px;">
+            <thead><tr><th>Fecha</th><th>Código / accesorio</th><th>Recibido en esta ocasión</th><th>Total recibido</th><th>Recibido por</th><th>Observaciones</th></tr></thead>
+            <tbody>{% for recepcion in historial_recepciones %}<tr>
+                <td>{{ recepcion.recibido_en|date:"d/m/Y H:i" }}</td>
+                <td>{{ recepcion.detalle.codigo_accesorio }} — {{ recepcion.detalle.descripcion_accesorio }}</td>
+                <td>{{ recepcion.cantidad|floatformat:2 }}</td><td>{{ recepcion.cantidad_acumulada|floatformat:2 }}</td>
+                <td>{{ recepcion.recibido_por }}</td><td>{{ recepcion.observaciones }}</td>
+            </tr>{% empty %}<tr><td colspan="6">Sin nuevas recepciones registradas.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
 </div>
 
 <script>

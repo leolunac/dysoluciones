@@ -560,6 +560,9 @@ class DetalleRemisionForm(forms.ModelForm):
                 "Las cantidades no pueden ser negativas."
             )
 
+        if not self.instance.pk and devuelta != 0:
+            self.add_error("cantidad_devuelta", "La devolución se registra cuando quien entregó confirme la recepción física.")
+
         if utilizada + devuelta > entregada:
             raise forms.ValidationError(
                 "La cantidad utilizada más la devuelta "

@@ -1,3 +1,4 @@
+from .devoluciones_remisiones import devoluciones_pendientes_tecnico, puede_recibir_devolucion, procesar_recepcion_remision
 from .acceso_administraciones import asignaciones_administracion_vigentes
 from django.db.models import DateField
 from django.db.models.functions import Coalesce, TruncDate
@@ -378,8 +379,11 @@ def panel_tecnico(request):
     )
 )
 
+    devoluciones_pendientes = list(devoluciones_pendientes_tecnico(tecnico))
+
     context = {
         "tecnico": tecnico,
+        "devoluciones_pendientes": devoluciones_pendientes,
         "servicios": servicios_activos[:20],
         "servicios_realizados": servicios_realizados,
         "pendientes": pendientes,
@@ -3585,67 +3589,25 @@ def nueva_remision(request):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def conciliar_remision(request, remision_id):
-
     if not puede_gestionar_remisiones(request.user):
-        return HttpResponseForbidden(
-            "No está autorizado para conciliar remisiones."
-        )
-
-    remision = get_object_or_404(
-        RemisionTecnico,
-        id=remision_id,
-    )
-
+        return HttpResponseForbidden("No está autorizado para conciliar remisiones.")
+    remision = get_object_or_404(RemisionTecnico.objects.select_related('tecnico', 'entregado_por'), pk=remision_id)
+    puede_recibir = puede_recibir_devolucion(request.user, remision)
     if request.method == "POST":
-
-        formset = DetalleConciliacionFormSet(
-            request.POST,
-            instance=remision,
-        )
-
-        if formset.is_valid():
-            try:
-                with transaction.atomic():
-                    detalles = formset.save()
-                    for detalle in detalles:
-                        registrar_devolucion_detalle(detalle, request.user)
-            except ValidationError as exc:
-                formset._non_form_errors = formset.error_class(exc.messages)
-            else:
-
-                # Volvemos a leer la remisión desde la base de datos
-                # para validar con los valores realmente guardados.
-                remision.refresh_from_db()
-
-                if remision.esta_conciliada:
-                    remision.estado = "CONCILIADA"
-                else:
-                    remision.estado = "PENDIENTE"
-
-                remision.save(
-                    update_fields=[
-                        "estado",
-                        "actualizado",
-                    ]
-                )
-
-                return redirect("lista_remisiones")
-
+        remision, formset, guardado = procesar_recepcion_remision(remision.pk, request.user, request.POST)
+        if guardado:
+            return redirect("lista_remisiones")
     else:
-
-        formset = DetalleConciliacionFormSet(
-            instance=remision,
-        )
-
-    return render(
-        request,
-        "remisiones/conciliar.html",
-        {
-            "remision": remision,
-            "formset": formset,
-        },
-    )
+        formset = DetalleConciliacionFormSet(instance=remision)
+    recepciones = remision.detalles.values_list('pk', flat=True)
+    from .models import RecepcionDevolucionRemision
+    historial_recepciones = RecepcionDevolucionRemision.objects.filter(detalle_id__in=recepciones).select_related('detalle', 'recibido_por')
+    return render(request, "remisiones/conciliar.html", {
+        "remision": remision, "formset": formset,
+        "puede_recibir": puede_recibir, "historial_recepciones": historial_recepciones,
+    })
 # =========================================
 # DASHBOARD CLIENTE
 # =========================================

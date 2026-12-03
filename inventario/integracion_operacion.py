@@ -123,8 +123,8 @@ def registrar_consumo_actividad(uso, usuario):
 
 
 @transaction.atomic
-def registrar_devolucion_detalle(detalle, usuario):
-    producto = _producto_para_accesorio(detalle.accesorio)
+def registrar_devolucion_detalle(detalle, usuario, cantidad_recibida=None):
+    producto = ProductoInventario.objects.filter(accesorio_id=detalle.accesorio_id).first() if detalle.accesorio_id else None
     if not producto:
         return None, False
     referencia = f"Devolución remisión {detalle.remision.numero_remision} detalle {detalle.pk}"
@@ -138,6 +138,8 @@ def registrar_devolucion_detalle(detalle, usuario):
         raise ValidationError(
             "La devolución registrada en inventario supera la indicada en la remisión."
         )
+    if cantidad_recibida is not None and pendiente != cantidad_recibida:
+        raise ValidationError("Las devoluciones históricas no coinciden con inventario. Revise la remisión antes de confirmar otra recepción.")
     if pendiente == 0:
         return None, False
     origen = obtener_ubicacion_tecnico(detalle.remision.tecnico)

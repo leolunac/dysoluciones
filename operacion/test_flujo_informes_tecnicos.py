@@ -938,6 +938,7 @@ class FlujoInformesTecnicosTests(TestCase):
         respuesta = self.client.post(
             reverse("conciliar_remision", args=[remision.pk]),
             {
+                "confirmar_recepcion": "on",
                 "detalles-TOTAL_FORMS": "1",
                 "detalles-INITIAL_FORMS": "1",
                 "detalles-MIN_NUM_FORMS": "0",

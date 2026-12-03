@@ -2164,3 +2164,25 @@ class OrigenNotaKeep(models.Model):
 
     def __str__(self):
         return f"Keep {self.fecha_original}: {self.referencia_original}"
+
+
+class RecepcionDevolucionRemision(models.Model):
+    """Constancia de cada recepción física; no reemplaza el historial previo."""
+    detalle = models.ForeignKey(DetalleRemision, on_delete=models.PROTECT, related_name="recepciones")
+    cantidad = models.DecimalField(max_digits=10, decimal_places=2)
+    cantidad_acumulada = models.DecimalField(max_digits=10, decimal_places=2)
+    recibido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                     related_name="devoluciones_remision_recibidas")
+    recibido_en = models.DateTimeField(default=timezone.now, editable=False)
+    observaciones = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-recibido_en", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["detalle", "cantidad_acumulada"], name="recepcion_remision_acumulada_unica"),
+            models.CheckConstraint(condition=models.Q(cantidad__gt=0), name="recepcion_remision_cantidad_positiva"),
+            models.CheckConstraint(condition=models.Q(cantidad_acumulada__gte=models.F("cantidad")), name="recepcion_remision_acumulada_valida"),
+        ]
+
+    def __str__(self):
+        return f"Recepción {self.detalle_id}: {self.cantidad} — {self.recibido_en}"
