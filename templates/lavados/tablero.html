@@ -6,6 +6,8 @@
 <title>SIGOB | Tablero de lavados</title>
 <style>
 *{box-sizing:border-box} body{margin:0;background:#eef4f7;color:#12344d;font:13px Arial,sans-serif}.wrap{width:96%;max-width:1500px;margin:18px auto}.hero{background:linear-gradient(110deg,#07527e,#0780b8);color:#fff;padding:17px 20px;border-radius:14px;display:flex;justify-content:space-between;gap:15px;align-items:center}.hero h1{margin:0 0 4px;font-size:22px}.hero p{margin:0;opacity:.9}.btn{border:0;border-radius:7px;padding:9px 12px;font-weight:700;text-decoration:none;cursor:pointer;font-size:12px}.btn-light{background:#fff;color:#07527e}.btn-blue{background:#0875aa;color:#fff}.btn-green{background:#18864b;color:#fff}.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}.kpi,.panel{background:#fff;border-radius:12px;box-shadow:0 2px 8px #0000000d}.kpi{padding:13px;border-left:4px solid #1775d1}.kpi.warn{border-color:#f3ad16}.kpi.danger{border-color:#e53b3b}.kpi.success{border-color:#23a45a}.kpi .label{font-size:11px;color:#617487;font-weight:700}.kpi .value{font-size:23px;font-weight:800;color:#073f66;margin-top:5px}.panel{padding:14px;margin-bottom:12px}.panel h2{margin:0 0 12px;color:#064a75}.grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;align-items:end}label{display:block;font-size:11px;font-weight:700;margin-bottom:4px}input,select,textarea{width:100%;border:1px solid #bdd0dd;border-radius:6px;padding:8px;background:#fff}.form-grid{display:grid;grid-template-columns:2fr 1fr 1fr 2fr auto;gap:8px;align-items:end}.messages{margin:10px 0}.msg{padding:10px;border-radius:7px;margin-bottom:6px}.success{background:#dff4e7;color:#166534}.error{background:#fee2e2;color:#991b1b}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th{background:#e7f1f6;text-align:left;font-size:11px}th,td{padding:8px;border-bottom:1px solid #dce7ed;vertical-align:top}.badge{display:inline-block;padding:4px 7px;border-radius:12px;font-size:10px;font-weight:700}.EJECUTADO{background:#dff4e7;color:#166534}.VENCIDO{background:#fee2e2;color:#991b1b}.REPROGRAMADO{background:#ede9fe;color:#5b21b6}.PROXIMO{background:#fef3c7;color:#92400e}.PROGRAMADO{background:#dbeafe;color:#1e40af}.manage{min-width:230px}.manage form{display:grid;grid-template-columns:1fr auto;gap:5px;margin-bottom:5px}.manage .full{grid-column:1/-1}.charts{display:grid;grid-template-columns:repeat(12,1fr);gap:7px;align-items:end;height:150px}.bar-item{text-align:center;font-size:10px}.bar-shell{height:115px;display:flex;align-items:end;justify-content:center}.bar{width:70%;min-height:2px;background:#0875aa;border-radius:4px 4px 0 0}.muted{color:#617487;font-size:11px}.empty{text-align:center;color:#617487;padding:20px}@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid,.form-grid{grid-template-columns:1fr 1fr}.charts{grid-template-columns:repeat(6,1fr)}}
+
+[hidden]{display:none!important}.form-grid>div{min-width:0}.busqueda-unidad-fila{display:flex;gap:6px}.busqueda-unidad-fila input{min-width:0}.busqueda-unidad-fila button{border:1px solid #bdd0dd}.resultados-unidad{list-style:none;margin:6px 0 10px;padding:0;border:1px solid #bdd0dd;border-radius:6px;max-height:220px;overflow:auto}.resultado-cliente{display:block;width:100%;padding:9px;text-align:left;background:#fff;color:#07527e;border:0;border-bottom:1px solid #dce7ed;cursor:pointer;font:inherit;overflow-wrap:anywhere}.resultado-cliente:hover,.resultado-cliente:focus-visible{background:#e7f1f6}.resultado-cliente:focus-visible,.busqueda-unidad-fila input:focus-visible{outline:2px solid #0875aa;outline-offset:-2px}#lavado-estado-busqueda-cliente{margin:5px 0 8px}
 </style>
 </head>
 <body><div class="wrap">
@@ -29,7 +31,14 @@
 </form></div>
 
 {% if puede_gestionar %}<div class="panel"><h2>Programar un lavado</h2><form method="post" action="{% url 'programar_lavado' %}" class="form-grid">{% csrf_token %}
- <div><label>{{ form.cliente.label }}</label>{{ form.cliente }}</div><div><label>{{ form.fecha_programada.label }}</label>{{ form.fecha_programada }}</div><div><label>{{ form.tecnico.label }}</label>{{ form.tecnico }}</div><div><label>{{ form.observaciones.label }}</label>{{ form.observaciones }}</div><button class="btn btn-green">Programar</button>
+ <div><label>{{ form.cliente.label }}</label>
+ <div id="lavado-buscador-cliente" hidden>
+  <label for="lavado-buscar-cliente">Buscar unidad / cliente</label>
+  <div class="busqueda-unidad-fila"><input type="search" id="lavado-buscar-cliente" placeholder="Escriba parte del nombre..." autocomplete="off" aria-controls="lavado-resultados-cliente" aria-describedby="lavado-estado-busqueda-cliente"><button type="button" id="lavado-limpiar-busqueda-cliente" class="btn btn-light">Limpiar</button></div>
+  <p id="lavado-estado-busqueda-cliente" class="muted" role="status" aria-live="polite">Escriba un nombre y pulse el resultado para seleccionarlo.</p>
+  <ul id="lavado-resultados-cliente" class="resultados-unidad" hidden></ul>
+ </div>
+ <div id="lavado-selector-cliente">{{ form.cliente }}</div></div><div><label>{{ form.fecha_programada.label }}</label>{{ form.fecha_programada }}</div><div><label>{{ form.tecnico.label }}</label>{{ form.tecnico }}</div><div><label>{{ form.observaciones.label }}</label>{{ form.observaciones }}</div><button class="btn btn-green">Programar</button>
 </form><p class="muted">Puede dejar el técnico sin asignar y definirlo posteriormente desde la programación.</p></div>{% endif %}
 
 <div class="panel"><h2>Programación operativa</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Unidad</th><th>Frecuencia</th><th>Técnico</th><th>Estado</th><th>Caso / informe</th>{% if puede_gestionar %}<th>Gestión</th>{% endif %}</tr></thead><tbody>
@@ -40,4 +49,68 @@
 <div class="panel"><h2>Lavados ejecutados por mes · {{ anio }}</h2><div class="charts">{% for item in meses %}<div class="bar-item"><strong>{{ item.total }}</strong><div class="bar-shell"><div class="bar" style="height:{% widthratio item.total max_mensual 100 %}%"></div></div>{{ item.nombre }}</div>{% endfor %}</div></div>
 
 <div class="panel"><h2>Histórico de informes ejecutados · {{ anio }}</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Unidad</th><th>Técnico</th><th>Informe</th><th>Resultado</th></tr></thead><tbody>{% for actividad in historico %}<tr><td>{{ actividad.fecha|date:"d/m/Y" }}</td><td>{{ actividad.cliente.nombre }}</td><td>{{ actividad.tecnico.nombre }}</td><td>{{ actividad.numero_informe|default:"Pendiente" }}</td><td>{{ actividad.get_resultado_display|default:"-" }}</td></tr>{% empty %}<tr><td class="empty" colspan="5">No hay informes de lavado en este año.</td></tr>{% endfor %}</tbody></table></div></div>
-</div></body></html>
+</div><script>
+(() => {
+    "use strict";
+    const select = document.querySelector("#lavado-selector-cliente select");
+    const buscador = document.getElementById("lavado-buscador-cliente");
+    const input = document.getElementById("lavado-buscar-cliente");
+    const lista = document.getElementById("lavado-resultados-cliente");
+    const estado = document.getElementById("lavado-estado-busqueda-cliente");
+    const limpiar = document.getElementById("lavado-limpiar-busqueda-cliente");
+    if (!select || select.multiple || select.disabled) return;
+    const normalizar = texto => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
+    const opciones = Array.from(select.options).filter(opcion => opcion.value && !opcion.disabled && !(opcion.parentElement.tagName === "OPTGROUP" && opcion.parentElement.disabled));
+    function buscar() {
+        lista.replaceChildren();
+        const palabras = normalizar(input.value).split(/\s+/).filter(Boolean);
+        lista.hidden = palabras.length === 0;
+        if (!palabras.length) {
+            estado.textContent = "Escriba un nombre y pulse el resultado para seleccionarlo.";
+            return;
+        }
+        const coincidencias = opciones.filter(opcion => palabras.every(palabra => normalizar(opcion.textContent).includes(palabra)));
+        estado.textContent = coincidencias.length === 0
+            ? "No se encontraron unidades o clientes. Pruebe con otro nombre."
+            : `${coincidencias.length} coincidencia(s). Seleccione un resultado.` + (coincidencias.length > 10 ? " Se muestran las primeras 10; escriba más para precisar." : "");
+        lista.hidden = coincidencias.length === 0;
+        coincidencias.slice(0, 10).forEach(opcion => {
+            const item = document.createElement("li");
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = "resultado-cliente";
+            boton.textContent = opcion.textContent;
+            boton.addEventListener("click", () => {
+                select.value = opcion.value;
+                select.dispatchEvent(new Event("change", {bubbles: true}));
+                input.value = "";
+                lista.replaceChildren();
+                lista.hidden = true;
+                estado.textContent = `Seleccionado: ${opcion.textContent}`;
+                select.focus();
+            });
+            item.append(boton);
+            lista.append(item);
+        });
+    }
+    input.addEventListener("input", buscar);
+    input.addEventListener("keydown", evento => {
+        if (evento.key === "Enter") {
+            evento.preventDefault();
+            const primero = lista.querySelector("button");
+            if (primero) primero.focus();
+        }
+    });
+    limpiar.addEventListener("click", () => {
+        input.value = "";
+        buscar();
+        input.focus();
+    });
+    select.addEventListener("change", () => {
+        input.value = "";
+        buscar();
+        if (select.value) estado.textContent = `Seleccionado: ${select.options[select.selectedIndex].textContent}`;
+    });
+    buscador.hidden = false;
+})();
+</script></body></html>
