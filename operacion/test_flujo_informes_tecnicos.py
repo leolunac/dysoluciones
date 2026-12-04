@@ -763,7 +763,7 @@ class FlujoInformesTecnicosTests(TestCase):
 
         self.assertRedirects(respuesta, reverse("lista_remisiones"))
         detalle = DetalleRemision.objects.get(
-            remision__numero_remision="REM-CATALOGO-001"
+            remision__servicio=servicio, accesorio=accesorio
         )
         self.assertEqual(detalle.accesorio_id, accesorio.pk)
         self.assertEqual(detalle.codigo_accesorio, accesorio.codigo)
@@ -798,7 +798,7 @@ class FlujoInformesTecnicosTests(TestCase):
         respuesta = self.client.post(reverse("nueva_remision"), datos)
 
         self.assertRedirects(respuesta, reverse("lista_remisiones"))
-        remision = RemisionTecnico.objects.get(numero_remision="REM-DINAMICA-006")
+        remision = RemisionTecnico.objects.get(servicio=servicio)
         self.assertEqual(remision.detalles.count(), 6)
 
     def test_nueva_remision_rechaza_mas_de_cincuenta_accesorios(self):
@@ -822,9 +822,7 @@ class FlujoInformesTecnicosTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertTrue(respuesta.context["formset"].non_form_errors())
         self.assertFalse(
-            RemisionTecnico.objects.filter(
-                numero_remision="REM-DINAMICA-051"
-            ).exists()
+            RemisionTecnico.objects.filter(servicio=servicio).exists()
         )
 
     def test_caso_completa_unidad_y_tecnico_en_remision(self):
@@ -866,7 +864,7 @@ class FlujoInformesTecnicosTests(TestCase):
         respuesta = self.client.post(reverse("nueva_remision"), datos)
 
         self.assertRedirects(respuesta, reverse("lista_remisiones"))
-        remision = RemisionTecnico.objects.get(numero_remision="REM-AUTO-001")
+        remision = RemisionTecnico.objects.get(servicio=servicio)
         self.assertEqual(remision.cliente_id, servicio.cliente_id)
         self.assertEqual(remision.tecnico_id, servicio.tecnico_id)
 

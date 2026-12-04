@@ -13,7 +13,7 @@
     ">
         <h1 style="margin:0; font-size:26px;">Nueva remisión</h1>
         <p style="margin:6px 0 0;">
-            Registro digital de la remisión física entregada al técnico.
+            Entrega de accesorios al técnico, vinculada a un caso y con número automático.
         </p>
     </div>
 
@@ -49,8 +49,11 @@
             ">
 
                 <div>
-                    <label><strong>Número de remisión física</strong></label><br>
+                    <label><strong>Número automático de remisión</strong></label><br>
                     {{ form.numero_remision }}
+                    <div style="font-size:12px;color:#6b7280;margin-top:4px;">
+                        Se asignará al guardar, con formato REM-año-consecutivo.
+                    </div>
                 </div>
 
                 <div>
@@ -64,6 +67,9 @@
                     <div style="font-size:12px;color:#6b7280;margin-top:4px;">
                         Al seleccionar un caso, SIGOB completa y bloquea la
                         unidad y el técnico para evitar inconsistencias.
+                        El caso es obligatorio para que el técnico encuentre esta remisión
+                        al registrar su informe. Si no existe, primero registre el caso
+                        y asigne el técnico.
                     </div>
                 </div>
 
@@ -249,6 +255,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return respuesta.json();
         })
         .then(function (data) {
+            if (servicio.value !== servicioId) return;
             cliente.value = String(data.caso.cliente_id);
             tecnico.value = data.caso.tecnico_id ? String(data.caso.tecnico_id) : "";
             bloquearRelacion(true);
@@ -262,6 +269,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         })
         .catch(function () {
+            if (servicio.value !== servicioId) return;
             bloquearRelacion(false);
             mostrarAviso("No fue posible completar los datos del caso.", true);
         });

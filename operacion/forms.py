@@ -372,7 +372,7 @@ class RemisionTecnicoForm(forms.ModelForm):
         widgets = {
             "numero_remision": forms.TextInput(attrs={
                 "class": "form-control",
-                "placeholder": "Número de la remisión física",
+                "placeholder": "Se asignará al guardar",
             }),
 
             "fecha": forms.DateTimeInput(
@@ -403,7 +403,7 @@ class RemisionTecnicoForm(forms.ModelForm):
         }
 
         labels = {
-            "numero_remision": "Número de remisión física",
+            "numero_remision": "Número automático de remisión",
             "fecha": "Fecha y hora de entrega",
             "tecnico": "Técnico",
             "cliente": "Unidad / cliente",
@@ -418,7 +418,17 @@ class RemisionTecnicoForm(forms.ModelForm):
             "%Y-%m-%dT%H:%M",
         ]
 
-        self.fields["servicio"].required = False
+        self.fields["numero_remision"].required = False
+        self.fields["numero_remision"].disabled = True
+        self.fields["numero_remision"].initial = self.instance.numero_remision or ""
+        self.fields["servicio"].required = True
+        self.fields["servicio"].error_messages["required"] = (
+            "Seleccione el caso al que corresponde esta entrega. "
+            "Si todavía no existe, créelo y asigne el técnico antes de registrar la remisión."
+        )
+        self.fields["servicio"].queryset = (
+            Emergencia.objects.select_related("cliente", "tecnico").order_by("-id")
+        )
         self.fields["tecnico"].required = False
         self.fields["cliente"].required = False
 

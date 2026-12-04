@@ -1,5 +1,5 @@
 import uuid
-from django.db import models
+from django.db import models, router, transaction
 from django.core.exceptions import ValidationError
 from django.db.models.functions import Lower, Trim
 from django.utils import timezone
@@ -1173,6 +1173,13 @@ class Accesorio(models.Model):
 # REMISIONES DE ACCESORIOS A TÉCNICOS
 # =========================================================
 
+class SecuenciaRemision(models.Model):
+    """Consecutivo anual reservado dentro de la transacción de la entrega."""
+
+    anio = models.PositiveIntegerField(primary_key=True)
+    ultimo = models.PositiveBigIntegerField(default=0)
+
+
 class RemisionTecnico(models.Model):
 
     ESTADO = [
@@ -1183,7 +1190,9 @@ class RemisionTecnico(models.Model):
     numero_remision = models.CharField(
         max_length=50,
         unique=True,
-        verbose_name="Número de remisión física",
+        blank=True,
+        verbose_name="Número de remisión",
+        help_text="SIGOB asigna el número automáticamente al guardar la entrega.",
     )
 
     fecha = models.DateTimeField(
@@ -1241,6 +1250,40 @@ class RemisionTecnico(models.Model):
         ordering = ["-fecha", "-id"]
         verbose_name = "Remisión de técnico"
         verbose_name_plural = "Remisiones de técnicos"
+
+    def save(self, *args, **kwargs):
+        if self.numero_remision:
+            return super().save(*args, **kwargs)
+
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        anterior = self.numero_remision
+        try:
+            with transaction.atomic(using=using):
+                anio = timezone.localdate().year
+                secuencias = SecuenciaRemision.objects.using(using)
+                secuencia, creada = secuencias.get_or_create(anio=anio)
+                secuencia = secuencias.select_for_update().get(pk=anio)
+                prefijo = f"REM-{anio}-"
+                remisiones = type(self).objects.using(using)
+                if creada:
+                    # Conserva el consecutivo si ya existían números con este formato.
+                    for numero in remisiones.filter(
+                        numero_remision__startswith=prefijo,
+                    ).values_list("numero_remision", flat=True):
+                        sufijo = numero[len(prefijo):]
+                        if sufijo.isascii() and sufijo.isdecimal():
+                            secuencia.ultimo = max(secuencia.ultimo, int(sufijo))
+                while True:
+                    secuencia.ultimo += 1
+                    numero = f"{prefijo}{secuencia.ultimo:06d}"
+                    if not remisiones.filter(numero_remision=numero).exists():
+                        break
+                secuencia.save(using=using, update_fields=["ultimo"])
+                self.numero_remision = numero
+                return super().save(*args, **kwargs)
+        except Exception:
+            self.numero_remision = anterior
+            raise
 
     @property
     def esta_conciliada(self):
