@@ -1418,6 +1418,16 @@ class ActividadTecnico(models.Model):
         ("NO_SOLUCIONADO", "No solucionado"),
     ]
 
+    archivada_prueba_en = models.DateTimeField(
+        null=True, blank=True, editable=False, db_index=True,
+        help_text="Fecha de archivo de una actividad identificada como prueba.",
+    )
+    archivada_prueba_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, editable=False,
+        related_name="actividades_prueba_archivadas",
+    )
+
     tecnico = models.ForeignKey(
         Tecnico,
         on_delete=models.PROTECT,

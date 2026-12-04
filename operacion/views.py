@@ -4816,6 +4816,13 @@ def lista_actividades(request):
         .all()
     )
 
+    filtro_registro = request.GET.get("registro", "activas").strip()
+    if filtro_registro not in {"activas", "archivadas"}:
+        filtro_registro = "activas"
+    actividades = actividades.filter(
+        archivada_prueba_en__isnull=(filtro_registro == "activas"),
+    ).select_related("archivada_prueba_por")
+
     # ==============================
     # FILTROS
     # ==============================
@@ -4865,6 +4872,7 @@ def lista_actividades(request):
             "tipos_actividad": ActividadTecnico.TIPO_ACTIVIDAD,
 
             # Valores seleccionados
+            "filtro_registro": filtro_registro,
             "filtro_fecha": fecha,
             "filtro_tecnico": tecnico_id,
             "filtro_cliente": cliente_id,
