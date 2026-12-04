@@ -113,6 +113,73 @@ body{
         padding:12px;
     }
 }
+
+/* Identificación del usuario en la cabecera */
+.topbar{
+    gap:16px;
+    flex-wrap:wrap;
+}
+
+.sigob-user{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    margin-left:auto;
+    max-width:100%;
+    padding:8px 14px 8px 8px;
+    border:1px solid #d8e6ef;
+    border-radius:40px;
+    background:linear-gradient(120deg,#f0f7fc,#ffffff);
+}
+
+.sigob-user__avatar{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 40px;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#073b64,#127da0);
+    color:#fff;
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.5px;
+    box-shadow:0 2px 5px rgba(0,51,102,.16);
+}
+
+.sigob-user__text{
+    min-width:0;
+    line-height:1.35;
+}
+
+.sigob-user__name{
+    display:block;
+    max-width:240px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    color:#123b59;
+    font-size:14px;
+    font-weight:700;
+}
+
+.sigob-user__role{
+    display:block;
+    margin-top:2px;
+    color:#587185;
+    font-size:11px;
+}
+
+@media(max-width:480px){
+    .sigob-user{
+        gap:8px;
+        padding-right:11px;
+    }
+    .sigob-user__name{
+        max-width:180px;
+    }
+}
 </style>
 
 {% block extra_css %}{% endblock %}
@@ -204,11 +271,17 @@ body{
                 <small>Gestión operativa 7x24</small>
             </div>
 
-            {% if not usuario_administracion %}
-<div>
-    {{ request.user.username }}
-</div>
-{% endif %}
+            {% if not usuario_administracion and request.user.is_authenticated %}
+            {% with nombre_usuario=request.user.get_full_name|default:request.user.username %}
+            <div class="sigob-user" aria-label="Usuario de la sesión">
+                <span class="sigob-user__avatar" aria-hidden="true">{% if request.user.first_name or request.user.last_name %}{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}{% else %}{{ request.user.username|slice:":2"|upper }}{% endif %}</span>
+                <div class="sigob-user__text">
+                    <span class="sigob-user__name" title="{{ nombre_usuario }}">{{ nombre_usuario }}</span>
+                    <span class="sigob-user__role">{% if rol_menu == "ADMIN" %}Administrador{% elif rol_menu == "COORDINADOR" %}Coordinación{% elif rol_menu == "SUPERVISOR" %}Supervisión{% elif rol_menu == "GERENCIA" %}Gerencia{% elif rol_menu == "COMERCIAL" %}Gestión comercial{% elif rol_menu == "ADMINISTRATIVA" %}Administración{% elif rol_menu == "TECNICO" %}Técnico{% elif rol_menu == "CLIENTE" %}Cliente{% else %}Usuario SIGOB{% endif %}</span>
+                </div>
+            </div>
+            {% endwith %}
+            {% endif %}
         </div>
 
         {% block content %}{% endblock %}
