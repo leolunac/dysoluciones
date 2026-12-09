@@ -1,4 +1,5 @@
-{% load reporte_administraciones_tags %}
+{% load reporte_administraciones_tags bienes_tags %}
+{% acceso_bienes_sigob request.user as acceso_bienes_inicio %}
 {% acceso_reporte_administraciones request.user as acceso_reporte_administraciones %}
 
 {% load static %}
@@ -487,7 +488,7 @@ body {font-size:16px;line-height:1.5}
 <section class="quick-actions" aria-label="Acciones rápidas"><div class="quick-title"><span class="eyebrow">A UN CLIC</span><strong>Acciones rápidas</strong></div><a class="quick-link" href="{% url 'nueva_llamada' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4c0 2-2 3-4 2C9 19 5 15 3 7 2 5 3 3 5 3"/></svg><span>Registrar llamada</span><span aria-hidden="true">↗</span></a><a class="quick-link" href="{% url 'gestion_comercial:nueva_liquidacion' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5z M8 7h8 M8 11h3 M8 15h3 M15 11v6 M12 14h6"/></svg><span>Nueva liquidación</span><span aria-hidden="true">↗</span></a><a class="quick-link" href="{% url 'gestion_comercial:nueva_cotizacion' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h5"/></svg><span>Nueva cotización</span><span aria-hidden="true">↗</span></a></section><section id="modulos" class="module-directory" aria-labelledby="titulo-modulos">
 <div class="directory-heading"><div><span class="eyebrow">SU ESPACIO DE TRABAJO</span><h2 id="titulo-modulos">¿Qué necesita gestionar?</h2><p>Elija un área para continuar con su trabajo.</p></div>
 <label class="module-search"><span>Buscar módulo</span><input id="buscar-modulo" type="search" placeholder="Inventario, clientes, remisiones…" autocomplete="off"></label></div>
-<nav class="area-nav" aria-label="Áreas de trabajo"><a href="#operacion">Operación y seguimiento</a><a href="#comercial">Comercial y facturación</a><a href="#inventario">Inventario y equipos</a><a href="#clientes">Clientes y documentos</a><a href="#personal">Gestión de personal</a></nav><div class="area-grid"><section id="operacion" class="area-section azul" data-area aria-labelledby="titulo-operacion"><div class="area-heading"><span class="area-number">01</span><div><h3 id="titulo-operacion">Operación y seguimiento</h3><p>Atención y control de los servicios</p></div><span class="area-count">05</span></div><div class="module-grid"><a class="module-card" data-module href="{% url 'centro_operaciones' %}">
+<nav class="area-nav" aria-label="Áreas de trabajo"><a href="#operacion">Operación y seguimiento</a><a href="#comercial">Comercial y facturación</a><a href="#inventario">Inventario y equipos</a><a href="#clientes">Clientes y documentos</a><a href="#personal">Gestión de personal</a>{% if acceso_bienes_inicio %}<a href="#bienes-empresa">Equipos y herramientas</a>{% endif %}</nav><div class="area-grid"><section id="operacion" class="area-section azul" data-area aria-labelledby="titulo-operacion"><div class="area-heading"><span class="area-number">01</span><div><h3 id="titulo-operacion">Operación y seguimiento</h3><p>Atención y control de los servicios</p></div><span class="area-count">05</span></div><div class="module-grid"><a class="module-card" data-module href="{% url 'centro_operaciones' %}">
             <div>
                 <div class="module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
                 <h3>Centro de Operaciones</h3>
@@ -596,7 +597,16 @@ body {font-size:16px;line-height:1.5}
                 <p>Empleados, contratos, seguridad social, cursos, documentos y alertas de vencimiento.</p>
             </div>
             <div class="module-link">Abrir gestión humana →</div>
-        </a></div></section></div><p id="sin-modulos" class="empty-search" hidden role="status">No encontramos módulos con ese nombre. Pruebe otra búsqueda.</p></section><section id="indicadores" class="indicators-section"><div class="directory-heading"><div><span class="eyebrow">VISTA GERENCIAL</span><h2>El pulso de la operación</h2><p>Indicadores y evolución de la información registrada en SIGOB.</p></div></div>
+        </a></div></section>{% if acceso_bienes_inicio %}
+<section id="bienes-empresa" class="area-section verde" data-area aria-labelledby="titulo-bienes-empresa">
+<div class="area-heading"><span class="area-number">06</span><div><h3 id="titulo-bienes-empresa">Equipos y herramientas</h3><p>Bienes de la empresa y responsables de su custodia</p></div><span class="area-count">01</span></div>
+<div class="module-grid" style="grid-template-columns:1fr">
+<a class="module-card" data-module href="{% url 'bienes:lista' %}">
+<div><div class="module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6L3 17l4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z"/></svg></div>
+<h3>Equipos de oficina y herramientas</h3><p>Registro, entregas al personal, devoluciones, actas y reporte de valorización.</p></div>
+<div class="module-link">Abrir equipos y herramientas →</div>
+</a></div></section>
+{% endif %}</div><p id="sin-modulos" class="empty-search" hidden role="status">No encontramos módulos con ese nombre. Pruebe otra búsqueda.</p></section><section id="indicadores" class="indicators-section"><div class="directory-heading"><div><span class="eyebrow">VISTA GERENCIAL</span><h2>El pulso de la operación</h2><p>Indicadores y evolución de la información registrada en SIGOB.</p></div></div>
     <section class="kpi-grid">
         <div class="kpi-card kpi-blue">
             <div class="kpi-label">Servicios 7x24 registrados</div>
