@@ -1,6 +1,7 @@
 {% load reporte_administraciones_tags %}
 {% acceso_reporte_administraciones request.user as acceso_reporte_administraciones %}
-{% load roles_sigob %}
+{% load roles_sigob bienes_tags %}
+{% acceso_bienes_sigob request.user as acceso_bienes %}
 {% rol_menu_sigob request.user as rol_menu %}
 <!DOCTYPE html>
 <html lang="es">
@@ -258,6 +259,10 @@ body{
 
 {% if request.user.is_superuser or rol_menu == "COORDINADOR" or rol_menu == "SUPERVISOR" %}
 <a href="{% url 'gestionar_guardias' %}">📞 Turnos de guardia</a>
+{% endif %}
+
+{% if acceso_bienes %}
+<a href="{% url 'bienes:lista' %}">🧰 Equipos y herramientas</a>
 {% endif %}
 
 {% if acceso_reporte_administraciones %}

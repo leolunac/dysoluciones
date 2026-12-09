@@ -444,3 +444,7 @@ class CorreccionCantidadEntrada(models.Model):
 
     def __str__(self):
         return f"Corrección de entrada {self.pk}: detalle {self.detalle_id}"
+
+
+# Bienes duraderos: separados de las existencias y consumos de accesorios.
+from .modelos_bienes import BienInventariable, ActaBien, MovimientoBien

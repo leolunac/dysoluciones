@@ -13,6 +13,7 @@ urlpatterns = [
         "gestion-comercial/",
         include("gestion_comercial.urls"),
     ),
+    path("equipos-herramientas/", include("inventario.bienes_urls")),
     path("inventario/", include("inventario.urls")),
     path("gestion-humana/", include("gestion_humana.urls")),
     ]
