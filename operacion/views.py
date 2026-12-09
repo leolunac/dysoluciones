@@ -1,3 +1,4 @@
+from .guardias import contexto_guardia_tecnico
 from .devoluciones_remisiones import devoluciones_pendientes_tecnico, puede_recibir_devolucion, procesar_recepcion_remision
 from .acceso_administraciones import asignaciones_administracion_vigentes
 from django.db.models import DateField
@@ -392,6 +393,8 @@ def panel_tecnico(request):
         "actividades_hoy": actividades_hoy,
         "preventivos": preventivos,
     }
+
+    context.update(contexto_guardia_tecnico(request.user, tecnico))
 
     return render(
         request,

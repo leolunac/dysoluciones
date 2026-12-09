@@ -1,3 +1,4 @@
+from .views_guardias import gestionar_guardias, finalizar_guardia, recepcion_guardia
 from .views_foto_perfil import mi_foto_tecnico
 from .reporte_administraciones_panel import reporte_administraciones_panel
 from .views_adjuntos_bitacora import adjuntar_bitacora, descargar_adjunto_bitacora
@@ -59,6 +60,9 @@ from .views import (
 
 
 urlpatterns = [
+    path("guardias/", gestionar_guardias, name="gestionar_guardias"),
+    path("guardias/<int:guardia_id>/finalizar/", finalizar_guardia, name="finalizar_guardia"),
+    path("tecnico/guardia/", recepcion_guardia, name="recepcion_guardia"),
     path("tecnico/mi-foto/", mi_foto_tecnico, name="mi_foto_tecnico"),
     path("administraciones/unidades/", reporte_administraciones_panel, name="reporte_administraciones_panel"),
 

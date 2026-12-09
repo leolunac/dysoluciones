@@ -357,6 +357,19 @@
         
     </header>
 
+    {% if guardia_turno %}
+    <section style="background:#eaf6fb;border:1px solid #a8d7e9;border-left:5px solid #1478ad;border-radius:16px;padding:18px;margin-bottom:18px;">
+        <h2 style="margin:0 0 8px;font-size:1.15rem;color:#0b4778;">{% if recibe_guardia %}Recepción de llamadas del turno{% else %}Guardia de atención de servicios{% endif %}</h2>
+        <p style="margin:0 0 6px;">{{ guardia_turno.inicio|date:"d/m/Y H:i" }} — {{ guardia_turno.fin|date:"d/m/Y H:i" }}</p>
+        <p style="margin:0 0 12px;">Teléfono: <strong>{{ guardia_turno.telefono.nombre }}</strong> · Atención: <strong>{{ guardia_turno.atencion.nombre }}</strong></p>
+        {% if recibe_guardia %}
+        <a class="btn btn-primary" href="{% url 'recepcion_guardia' %}">Registrar llamada y asignar servicio</a>
+        {% else %}
+        <p style="margin:0;">Los casos de esta guardia se asignarán a usted y aparecerán en sus servicios.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+
     {% if devoluciones_pendientes %}
     <section role="region" aria-labelledby="titulo-devoluciones" style="background:#fff7ed;border:1px solid #fdba74;border-left:5px solid #ea580c;border-radius:16px;padding:18px;margin-bottom:18px;">
         <h2 id="titulo-devoluciones" style="margin:0 0 8px;font-size:1.15rem;color:#9a3412;">Tiene devolución pendiente. Favor legalizar.</h2>

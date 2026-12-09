@@ -256,6 +256,10 @@ body{
     {% endif %}
 
 
+{% if request.user.is_superuser or rol_menu == "COORDINADOR" or rol_menu == "SUPERVISOR" %}
+<a href="{% url 'gestionar_guardias' %}">📞 Turnos de guardia</a>
+{% endif %}
+
 {% if acceso_reporte_administraciones %}
 <a href="{% url 'reporte_administraciones_panel' %}">🏢 Administraciones y unidades</a>
 {% endif %}

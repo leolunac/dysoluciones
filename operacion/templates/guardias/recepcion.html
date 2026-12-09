@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Recepción de guardia | SIGOB{% endblock %}
+{% block content %}
+{% include "guardias/_estilos.html" %}
+<div class="guardias">
+    <header class="guardias__cabecera">
+        <div><h1>Recepción de llamadas del turno</h1><p>{{ turno.inicio|date:"d/m/Y H:i" }} — {{ turno.fin|date:"d/m/Y H:i" }}</p></div>
+        <a class="guardias__boton guardias__volver" href="{% url 'panel_tecnico' %}">Volver a mi panel</a>
+    </header>
+    {% for message in messages %}<div class="guardias__mensaje" role="status">{{ message }}</div>{% endfor %}
+    <section class="guardias__tarjeta">
+        <h2>Registrar llamada</h2>
+        <div class="guardias__asignacion">Recibe: <strong>{{ turno.telefono.nombre }}</strong><br>Se asignará a: <strong>{{ turno.atencion.nombre }}</strong></div>
+        <form method="post">
+            {% csrf_token %}{{ form.solicitud }}
+            {% if form.non_field_errors %}<div class="guardias__error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {{ form.solicitud.errors }}
+            <div class="guardias__rejilla">
+            {% for field in form.visible_fields %}
+                <div class="guardias__campo {% if field.name == 'descripcion_falla' %}guardias__ancho{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<p class="guardias__ayuda">{{ field.help_text }}</p>{% endif %}</div>
+            {% endfor %}
+            </div>
+            <p class="guardias__ayuda">Al guardar, el caso aparecerá en el panel del técnico de atención. La prioridad se calcula con las reglas actuales del contrato del cliente. El usuario receptor y la hora se registran automáticamente.</p>
+            <button class="guardias__boton" type="submit">Guardar llamada y asignar servicio</button>
+        </form>
+    </section>
+    <section class="guardias__tarjeta">
+        <h2>Llamadas de esta guardia</h2>
+        <p class="guardias__ayuda">Últimas 40 llamadas registradas en este turno.</p>
+        <div class="guardias__tabla"><table>
+            <thead><tr><th>Caso</th><th>Hora</th><th>Unidad / cliente</th><th>Técnico de atención</th><th>Estado</th></tr></thead>
+            <tbody>{% for caso in llamadas %}<tr><td>{{ caso.numero_caso }}</td><td>{{ caso.fecha_llamada|date:"d/m/Y H:i" }}</td><td>{{ caso.cliente.nombre }}</td><td>{{ caso.tecnico.nombre }}</td><td>{{ caso.get_estado_display }}</td></tr>
+            {% empty %}<tr><td colspan="5" class="guardias__vacio">Todavía no hay llamadas registradas en esta guardia.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+</div>
+{{ form.sectores_disponibles|json_script:"sectores-guardia" }}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const cliente = document.getElementById("id_cliente");
+    const sector = document.getElementById("id_sector");
+    const datos = document.getElementById("sectores-guardia");
+    if (!cliente || !sector || !datos) return;
+    const sectores = JSON.parse(datos.textContent);
+    function actualizarSector(conservar) {
+        const anterior = conservar ? sector.value : "";
+        sector.replaceChildren(new Option("Sin sector / por identificar", ""));
+        sectores.filter(s => String(s.cliente_id) === cliente.value).forEach(s => {
+            sector.add(new Option(s.nombre, String(s.id)));
+        });
+        if (anterior && Array.from(sector.options).some(o => o.value === anterior)) sector.value = anterior;
+    }
+    cliente.addEventListener("change", () => actualizarSector(false));
+    actualizarSector(true);
+});
+</script>
+{% endblock %}

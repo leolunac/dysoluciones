@@ -379,6 +379,15 @@ class Emergencia(models.Model):
         default=False, editable=False,
         help_text="Registro de prueba excluido de los indicadores de servicios del panel gerencial.",
     )
+    guardia = models.ForeignKey(
+        "TurnoGuardia", on_delete=models.PROTECT, null=True, blank=True,
+        editable=False, related_name="servicios",
+    )
+    recibido_por_usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        editable=False, related_name="llamadas_guardia_recibidas",
+    )
+    solicitud_guardia = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     sector = models.ForeignKey(SectorCliente, on_delete=models.PROTECT, null=True, blank=True, related_name="servicios")
 
     def clean(self):
@@ -2239,3 +2248,79 @@ class RecepcionDevolucionRemision(models.Model):
 
     def __str__(self):
         return f"Recepción {self.detalle_id}: {self.cantidad} — {self.recibido_en}"
+
+
+class TurnoGuardia(models.Model):
+    telefono = models.ForeignKey(
+        Tecnico, on_delete=models.PROTECT, related_name="guardias_telefono",
+        verbose_name="Responsable del teléfono",
+    )
+    atencion = models.ForeignKey(
+        Tecnico, on_delete=models.PROTECT, related_name="guardias_atencion",
+        verbose_name="Técnico de atención",
+    )
+    inicio = models.DateTimeField(verbose_name="Inicio de la guardia")
+    fin = models.DateTimeField(verbose_name="Fin de la guardia")
+    activo = models.BooleanField(default=True)
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="guardias_programadas",
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+    cancelada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="guardias_finalizadas",
+    )
+    cancelada_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-inicio", "-pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(fin__gt=models.F("inicio")),
+                name="guardia_fin_despues_inicio"),
+            models.CheckConstraint(condition=~models.Q(telefono=models.F("atencion")),
+                name="guardia_dos_tecnicos_distintos"),
+        ]
+
+    def clean(self):
+        super().clean()
+        from .guardias import tecnicos_guardia_disponibles
+        errores = {}
+        if self.inicio and self.fin:
+            if settings.USE_TZ and (timezone.is_naive(self.inicio) or timezone.is_naive(self.fin)):
+                errores["inicio"] = "Indique fecha y hora con zona horaria."
+            elif self.fin <= self.inicio:
+                errores["fin"] = "El fin debe ser posterior al inicio."
+            elif self.activo and type(self).objects.filter(
+                activo=True, inicio__lt=self.fin, fin__gt=self.inicio,
+            ).exclude(pk=self.pk).exists():
+                errores["inicio"] = "Ya existe una guardia activa que coincide con este horario."
+        if self.telefono_id and self.telefono_id == self.atencion_id:
+            errores["atencion"] = "Seleccione un técnico distinto del responsable del teléfono."
+        if self.activo:
+            admitidos = set(tecnicos_guardia_disponibles().values_list("pk", flat=True))
+            for campo in ("telefono", "atencion"):
+                valor = getattr(self, campo + "_id")
+                if valor and valor not in admitidos:
+                    errores[campo] = "Seleccione un técnico activo con usuario interno activo."
+        if self.pk and type(self).objects.filter(pk=self.pk, servicios__isnull=False).exists():
+            anterior = type(self).objects.get(pk=self.pk)
+            if any(getattr(self, c) != getattr(anterior, c)
+                   for c in ("telefono_id", "atencion_id", "inicio", "fin")):
+                errores["inicio"] = (
+                    "Esta guardia ya tiene llamadas. Finalícela y programe el relevo "
+                    "para conservar los responsables originales."
+                )
+        if errores:
+            raise ValidationError(errores)
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            # Serializa la programación incluso cuando los turnos usan técnicos diferentes.
+            list(Tecnico.objects.select_for_update().order_by("pk").values_list("pk", flat=True))
+            if self.pk:
+                type(self).objects.select_for_update().get(pk=self.pk)
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Guardia {self.pk or 'nueva'}: {self.telefono} / {self.atencion}"

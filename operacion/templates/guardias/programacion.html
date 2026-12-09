@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Turnos de guardia | SIGOB{% endblock %}
+{% block content %}
+{% include "guardias/_estilos.html" %}
+<div class="guardias">
+    <header class="guardias__cabecera">
+        <div><h1>Turnos de guardia</h1><p>Recepción de llamadas y atención de servicios fuera del horario de coordinación.</p></div>
+        <a class="guardias__boton guardias__volver" href="{% url 'escritorio_coordinador' %}">Volver</a>
+    </header>
+    {% for message in messages %}<div class="guardias__mensaje" role="status">{{ message }}</div>{% endfor %}
+    <section class="guardias__tarjeta">
+        <h2>Programar una guardia</h2>
+        <p class="guardias__ayuda">Indique el inicio y el fin completos. Puede programar noches entre semana, fines de semana y festivos. Los dos técnicos deben tener usuario activo. Los horarios se interpretan en la hora local de SIGOB.</p>
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="guardias__error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="guardias__rejilla">
+            {% for field in form %}
+                <div class="guardias__campo">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endfor %}
+            </div>
+            <p class="guardias__ayuda">El responsable del teléfono registrará las llamadas. Los casos se asignarán únicamente al técnico de atención seleccionado. Una guardia termina al llegar su hora de fin o al finalizarla aquí.</p>
+            <button class="guardias__boton" type="submit">Programar guardia</button>
+        </form>
+    </section>
+    <section class="guardias__tarjeta">
+        <h2>Programación e historial</h2>
+        <p class="guardias__ayuda">Para un relevo, finalice la guardia anterior y programe la nueva pareja. Los casos ya registrados conservarán sus responsables originales. Se muestran los últimos 60 turnos programados.</p>
+        <div class="guardias__tabla"><table>
+            <thead><tr><th>Horario</th><th>Teléfono</th><th>Atención</th><th>Estado</th><th>Gestión</th></tr></thead>
+            <tbody>{% for turno in turnos %}
+            <tr>
+                <td>{{ turno.inicio|date:"d/m/Y H:i" }}<br>{{ turno.fin|date:"d/m/Y H:i" }}</td>
+                <td>{{ turno.telefono.nombre }}</td><td>{{ turno.atencion.nombre }}</td>
+                <td class="guardias__estado">{% if not turno.activo %}Finalizada manualmente{% elif turno.fin <= ahora %}Finalizada por horario{% elif turno.inicio > ahora %}Programada{% else %}Vigente{% endif %}</td>
+                <td>{% if turno.activo %}<form method="post" action="{% url 'finalizar_guardia' turno.pk %}">{% csrf_token %}<button class="guardias__boton guardias__finalizar" type="submit">Finalizar guardia</button></form>{% endif %}
+                <small>Programó: {{ turno.creado_por.get_username }}{% if turno.cancelada_por %}<br>Finalizó: {{ turno.cancelada_por.get_username }} · {{ turno.cancelada_en|date:"d/m/Y H:i" }}{% endif %}</small></td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="guardias__vacio">No hay guardias programadas.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+</div>
+{% endblock %}
