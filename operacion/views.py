@@ -320,7 +320,7 @@ def panel_tecnico(request):
 
     servicios = (
         Emergencia.objects
-        .filter(tecnico=tecnico)
+        .filter(tecnico=tecnico, es_prueba=False)
         .select_related("cliente")
         .order_by("-fecha_llamada")
     )
