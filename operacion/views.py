@@ -3034,7 +3034,7 @@ def centro_operaciones(request):
     inicio_noche = timezone.make_aware(inicio_noche)
     fin_noche = timezone.make_aware(fin_noche)
 
-    servicios = Emergencia.objects.select_related(
+    servicios = Emergencia.objects.filter(es_prueba=False).select_related(
         "cliente",
         "tecnico",
     ).order_by("-fecha_llamada")
