@@ -7,6 +7,11 @@ from operacion.models import Cliente
 
 
 class Liquidacion(models.Model):
+    es_prueba = models.BooleanField(
+        default=False, editable=False, db_index=True,
+        help_text="Liquidación de prueba excluida del panel y del consolidado comercial.",
+    )
+
 
     ESTADOS = [
         ("BORRADOR", "Borrador"),

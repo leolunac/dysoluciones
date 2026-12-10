@@ -105,6 +105,7 @@ def panel_gestion_comercial(request):
 
     liquidaciones = (
         Liquidacion.objects
+        .filter(es_prueba=False)
         .select_related(
             "cliente",
             "creado_por",
@@ -701,6 +702,7 @@ def consolidado_facturacion(request):
 
     facturadas = (
         Liquidacion.objects
+        .filter(es_prueba=False)
         .filter(estado="FACTURADA")
         .select_related(
             "cliente",
@@ -776,6 +778,7 @@ def exportar_facturacion_excel(request):
 
     facturadas = (
         Liquidacion.objects
+        .filter(es_prueba=False)
         .filter(estado="FACTURADA")
         .select_related("cliente")
     )
