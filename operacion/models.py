@@ -2324,3 +2324,7 @@ class TurnoGuardia(models.Model):
 
     def __str__(self):
         return f"Guardia {self.pk or 'nueva'}: {self.telefono} / {self.atencion}"
+
+
+# Retiros de accesorios realizados directamente durante la guardia.
+from .modelos_retiros_guardia import RetiroAccesoriosGuardia, DetalleRetiroGuardia

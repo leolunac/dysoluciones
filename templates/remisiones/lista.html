@@ -2,7 +2,10 @@
 
 {% block content %}
 
+
 <div style="max-width: 1400px; margin: 30px auto; padding: 0 20px;">
+<p><a href="{% url 'lista_retiros_guardia' %}" style="display:inline-block;background:#fff7ed;color:#9a3412;padding:10px 14px;border:1px solid #fdba74;border-radius:8px;text-decoration:none;font-weight:bold;">Revisar retiros de guardia</a></p>
+
 
     <div style="
         display:flex;
@@ -158,6 +161,7 @@
 
                     <td style="padding:12px; text-align:center;">
 
+                        {% if remision.retiro_guardia.estado == 'PENDIENTE' %}<p><a href="{% url 'detalle_retiro_guardia' remision.retiro_guardia.pk %}" style="color:#9a3412;font-weight:bold;">Retiro de guardia pendiente de aprobación</a></p>{% endif %}
                         {% if remision.esta_conciliada %}
 
                             <span style="

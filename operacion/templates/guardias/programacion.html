@@ -8,6 +8,7 @@
         <a class="guardias__boton guardias__volver" href="{% url 'escritorio_coordinador' %}">Volver</a>
     </header>
     {% for message in messages %}<div class="guardias__mensaje" role="status">{{ message }}</div>{% endfor %}
+<p><a href="{% url 'lista_retiros_guardia' %}" style="display:inline-block;background:#fff7ed;color:#9a3412;padding:10px 14px;border:1px solid #fdba74;border-radius:8px;text-decoration:none;font-weight:bold;">Revisar retiros de guardia</a></p>
     <section class="guardias__tarjeta">
         <h2>Programar una guardia</h2>
         <p class="guardias__ayuda">Indique el inicio y el fin completos. Puede programar noches entre semana, fines de semana y festivos. Los dos técnicos deben tener usuario activo. Los horarios se interpretan en la hora local de SIGOB.</p>

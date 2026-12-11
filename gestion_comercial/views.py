@@ -1,3 +1,5 @@
+from django.db import transaction
+from .conceptos_liquidacion import contexto_concepto
 from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -256,6 +258,7 @@ def editar_liquidacion(request, liquidacion_id):
         request,
         "gestion_comercial/editar_liquidacion.html",
         {
+            **contexto_concepto(liquidacion, request.user),
             "liquidacion": liquidacion,
             "form_detalle": form_detalle,
             "detalles": detalles,
@@ -325,6 +328,7 @@ def crear_accesorio(request, liquidacion_id):
         request,
         "gestion_comercial/editar_liquidacion.html",
         {
+            **contexto_concepto(liquidacion, request.user),
             "liquidacion": liquidacion,
             "form_detalle": form_detalle,
             "detalles": detalles,
@@ -518,11 +522,12 @@ def editar_detalle(request, detalle_id):
 
 
 @login_required
+@transaction.atomic
 def aprobar_liquidacion(request, liquidacion_id):
     _exigir(request.user, GRUPO_COORDINADOR)
 
     liquidacion = get_object_or_404(
-        Liquidacion,
+        Liquidacion.objects.select_for_update(),
         id=liquidacion_id,
     )
 
@@ -860,7 +865,7 @@ def exportar_facturacion_excel(request):
             ),
         )
         ws.cell(fila, 3, liquidacion.cliente.nombre)
-        ws.cell(fila, 4, liquidacion.descripcion or "")
+        ws.cell(fila, 4, liquidacion.concepto_para_facturacion or "")
         ws.cell(fila, 5, float(liquidacion.valor_sin_iva or 0))
         ws.cell(fila, 6, float(liquidacion.valor_iva or 0))
         ws.cell(fila, 7, float(liquidacion.valor_total or 0))

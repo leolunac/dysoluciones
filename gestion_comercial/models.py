@@ -7,6 +7,23 @@ from operacion.models import Cliente
 
 
 class Liquidacion(models.Model):
+    informes_referencia = models.ManyToManyField(
+        "operacion.ActividadTecnico", blank=True,
+        related_name="liquidaciones_referencia", editable=False,
+    )
+    diagnostico_revisado = models.TextField(blank=True, editable=False)
+    trabajo_revisado = models.TextField(blank=True, editable=False)
+    concepto_revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        null=True, blank=True, editable=False,
+        related_name="conceptos_liquidacion_revisados",
+    )
+    concepto_revisado_en = models.DateTimeField(null=True, blank=True, editable=False)
+
+    @property
+    def concepto_para_facturacion(self):
+        return self.trabajo_revisado or self.descripcion
+
     es_prueba = models.BooleanField(
         default=False, editable=False, db_index=True,
         help_text="Liquidación de prueba excluida del panel y del consolidado comercial.",
@@ -317,10 +334,17 @@ class CatalogoPrecio(models.Model):
 
 class RevisionMaterialUtilizado(models.Model):
 
+    cotizacion_incluida = models.ForeignKey(
+        "Cotizacion", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="materiales_incluidos", editable=False,
+    )
+    cotizacion_numero_snapshot = models.CharField(max_length=50, blank=True, editable=False)
+
     ESTADOS = [
         ("PENDIENTE", "Pendiente de revisión"),
         ("FACTURAR", "Facturar"),
         ("INCLUIDO_CONTRATO", "Incluido en contrato"),
+        ("INCLUIDO_COTIZACION", "Incluido en cotización"),
         ("GARANTIA", "Garantía"),
         ("CORTESIA", "Cortesía"),
         ("NO_FACTURABLE", "No facturable"),
@@ -386,6 +410,11 @@ class RevisionMaterialUtilizado(models.Model):
     actualizado = models.DateTimeField(auto_now=True)
 
     class Meta:
+        constraints = [models.CheckConstraint(
+            condition=(models.Q(estado="INCLUIDO_COTIZACION", cotizacion_incluida__isnull=False)
+                | (~models.Q(estado="INCLUIDO_COTIZACION") & models.Q(cotizacion_incluida__isnull=True))),
+            name="material_cotizacion_segun_clasificacion",
+        )]
         ordering = ["-consumo__actividad__fecha", "-consumo_id"]
         verbose_name = "Revisión comercial de material utilizado"
         verbose_name_plural = "Revisiones comerciales de materiales utilizados"
@@ -832,3 +861,29 @@ class DetalleCotizacion(models.Model):
             f"{self.descripcion} - "
             f"{self.cantidad}"
         )
+
+
+class RevisionConceptoLiquidacion(models.Model):
+    liquidacion = models.ForeignKey(Liquidacion, on_delete=models.PROTECT, related_name="historial_concepto")
+    diagnostico_anterior = models.TextField(blank=True)
+    trabajo_anterior = models.TextField(blank=True)
+    diagnostico_nuevo = models.TextField()
+    trabajo_nuevo = models.TextField()
+    motivo = models.TextField()
+    informes_originales = models.JSONField(default=list)
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="historial_conceptos_liquidacion")
+    registrado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-registrado_en", "-pk"]
+
+
+class CambioClasificacionMaterial(models.Model):
+    revision = models.ForeignKey(RevisionMaterialUtilizado, on_delete=models.PROTECT, related_name="historial_clasificacion")
+    anterior = models.JSONField(default=dict)
+    nueva = models.JSONField(default=dict)
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cambios_clasificacion_materiales")
+    registrado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-registrado_en", "-pk"]

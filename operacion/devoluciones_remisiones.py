@@ -18,6 +18,15 @@ def puede_recibir_devolucion(usuario, remision):
     )
 
 
+def remision_cerrada(remision, detalles=None):
+    """Una remisión cerrada o sin saldo solo admite consulta."""
+    if remision.estado == 'CONCILIADA':
+        return True
+    if detalles is None:
+        return remision.esta_conciliada
+    return bool(detalles) and all(detalle.esta_conciliado for detalle in detalles)
+
+
 def devoluciones_pendientes_tecnico(tecnico):
     """Solo sobrantes de remisiones con al menos un informe enviado."""
     return (
@@ -36,6 +45,13 @@ def procesar_recepcion_remision(remision_id, usuario, datos):
     if not puede_recibir_devolucion(usuario, remision):
         raise PermissionDenied('Solo quien entregó los accesorios puede confirmar su recepción; el técnico no puede aceptar su propia devolución.')
     detalles = list(remision.detalles.select_for_update().order_by('pk'))
+    if remision_cerrada(remision, detalles):
+        # Se revisa bajo bloqueo antes de enlazar o guardar cualquier dato POST.
+        formset = DetalleConciliacionFormSet(instance=remision)
+        formset._non_form_errors = formset.error_class([
+            'Esta remisión ya fue conciliada. Solo admite consulta.',
+        ])
+        return remision, formset, False
     anteriores = {d.pk: d.cantidad_devuelta for d in detalles}
     formset = DetalleConciliacionFormSet(datos, instance=remision,
         queryset=DetalleRemision.objects.filter(pk__in=anteriores).order_by('pk'))

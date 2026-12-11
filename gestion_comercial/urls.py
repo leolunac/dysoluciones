@@ -1,3 +1,4 @@
+from . import views_conceptos
 from django.urls import path
 
 from . import views
@@ -9,6 +10,7 @@ app_name = "gestion_comercial"
 
 
 urlpatterns = [
+    path("<int:liquidacion_id>/concepto-coordinador/", views_conceptos.guardar_concepto_coordinador, name="guardar_concepto_coordinador"),
 
     # =====================================================
     # PANEL GESTIÓN COMERCIAL

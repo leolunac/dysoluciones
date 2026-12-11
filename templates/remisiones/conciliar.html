@@ -15,11 +15,11 @@
         margin-bottom:20px;
     ">
         <h1 style="margin:0; font-size:26px;">
-            Conciliar remisión {{ remision.numero_remision }}
+            {% if conciliada %}Conciliación de remisión{% else %}Conciliar remisión{% endif %} {{ remision.numero_remision }}
         </h1>
 
         <p style="margin:6px 0 0;">
-            Confirme únicamente los accesorios recibidos físicamente. El consumo proviene del informe técnico.
+            {% if conciliada %}Consulta de cantidades y recepciones registradas.{% else %}Confirme únicamente los accesorios recibidos físicamente. El consumo proviene del informe técnico.{% endif %}
         </p>
     </div>
 
@@ -80,8 +80,35 @@
     </div>
 
 
+    {% if remision.retiro_guardia %}
+    <p style="background:#eaf6fb;padding:14px;border-radius:8px;">
+    Retiro de guardia registrado por {{ remision.retiro_guardia.retirado_por.get_username }}.
+    {% if remision.retiro_guardia.estado == 'PENDIENTE' %}Pendiente de aprobación de coordinación. Primero revise la salida para asumir la recepción de sobrantes.
+    {% else %}Salida revisada por {{ remision.retiro_guardia.revisado_por.get_username }}. La aprobación no equivale a recepción física de sobrantes.{% endif %}
+    <a href="{% url 'detalle_retiro_guardia' remision.retiro_guardia.pk %}">Ver retiro de guardia</a></p>
+    {% endif %}
     <!-- CONCILIACIÓN -->
 
+    {% if conciliada %}
+    <p role="status" style="background:#ecfdf5;color:#166534;padding:16px;border:1px solid #a7f3d0;border-radius:8px;">
+        <strong>Esta remisión ya fue conciliada. No tiene accesorios pendientes de devolución.</strong><br>
+        Las cantidades y las recepciones se muestran solo para consulta.
+    </p>
+    <section style="background:white;padding:22px;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:20px;">
+        <h2>Conciliación de accesorios</h2>
+        <div style="overflow-x:auto;"><table style="width:100%;min-width:650px;border-collapse:collapse;">
+            <thead style="background:#edf3f7;"><tr><th>Código</th><th>Accesorio</th><th>Entregado</th><th>Utilizado</th><th>Devuelto</th><th>Pendiente</th><th>Observaciones</th></tr></thead>
+            <tbody>{% for detalle in remision.detalles.all %}<tr>
+                <td>{{ detalle.codigo_accesorio|default:"—" }}</td>
+                <td>{{ detalle.descripcion_accesorio }}</td>
+                <td>{{ detalle.cantidad_entregada }}</td><td>{{ detalle.cantidad_utilizada }}</td>
+                <td>{{ detalle.cantidad_devuelta }}</td><td>{{ detalle.cantidad_pendiente }}</td>
+                <td>{{ detalle.observaciones|default:"—" }}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+    <a href="{% url 'lista_remisiones' %}" style="display:inline-block;background:#e5e7eb;color:#1f2937;padding:11px 18px;border-radius:7px;text-decoration:none;">← Volver</a>
+    {% else %}
     {% if not puede_recibir %}
     <p role="status" style="background:#fff7ed;padding:14px;border-radius:8px;">Consulta: solo quien entregó los accesorios puede aceptar la devolución.
         Entregado por: {{ remision.entregado_por|default:"Sin responsable registrado; requiere revisión administrativa" }}.</p>
@@ -357,6 +384,7 @@
 
         {% if not puede_recibir %}</fieldset>{% endif %}
     </form>
+    {% endif %}
 
     <section style="background:white;padding:18px;margin-top:24px;border-radius:12px;">
         <h2 style="font-size:20px;">Recepciones confirmadas</h2>

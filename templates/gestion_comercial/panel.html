@@ -349,7 +349,7 @@
                     <tr>
                         <td>#{{ liquidacion.id }}</td>
                         <td><strong>{{ liquidacion.cliente.nombre }}</strong></td>
-                        <td>{{ liquidacion.descripcion|truncatechars:65 }}</td>
+                        <td>{{ liquidacion.concepto_para_facturacion|truncatechars:65 }}</td>
                         <td class="valor">${{ liquidacion.valor_sin_iva|floatformat:0 }}</td>
                         <td class="valor">${{ liquidacion.valor_iva|floatformat:0 }}</td>
                         <td class="valor">${{ liquidacion.valor_total|floatformat:0 }}</td>

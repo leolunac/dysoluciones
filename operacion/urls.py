@@ -1,3 +1,4 @@
+from . import views_retiros_guardia
 from .views_guardias import gestionar_guardias, finalizar_guardia, recepcion_guardia
 from .views_foto_perfil import mi_foto_tecnico
 from .reporte_administraciones_panel import reporte_administraciones_panel
@@ -60,6 +61,10 @@ from .views import (
 
 
 urlpatterns = [
+    path("remisiones/retiros-guardia/", views_retiros_guardia.lista_retiros_guardia, name="lista_retiros_guardia"),
+    path("tecnico/retiro-guardia/nuevo/", views_retiros_guardia.nuevo_retiro_guardia, name="nuevo_retiro_guardia"),
+    path("remisiones/retiros-guardia/<int:retiro_id>/", views_retiros_guardia.detalle_retiro_guardia, name="detalle_retiro_guardia"),
+    path("remisiones/retiros-guardia/<int:retiro_id>/aprobar/", views_retiros_guardia.aprobar_retiro_guardia, name="aprobar_retiro_guardia"),
     path("guardias/", gestionar_guardias, name="gestionar_guardias"),
     path("guardias/<int:guardia_id>/finalizar/", finalizar_guardia, name="finalizar_guardia"),
     path("tecnico/guardia/", recepcion_guardia, name="recepcion_guardia"),

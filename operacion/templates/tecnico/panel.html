@@ -334,6 +334,7 @@
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
     <a class="btn btn-light" href="{% url 'gestion_humana:mis_desprendibles' %}">Mis desprendibles</a>
+    <a class="btn btn-light" href="{% url 'lista_retiros_guardia' %}">Mis retiros de guardia</a>
 
     <a
         class="btn btn-light"
@@ -366,6 +367,7 @@
         <a class="btn btn-primary" href="{% url 'recepcion_guardia' %}">Registrar llamada y asignar servicio</a>
         {% else %}
         <p style="margin:0;">Los casos de esta guardia se asignarán a usted y aparecerán en sus servicios.</p>
+        <p style="margin:12px 0 0;"><a class="btn btn-primary" href="{% url 'nuevo_retiro_guardia' %}">Registrar retiro de accesorios</a> <a class="btn btn-light" href="{% url 'lista_retiros_guardia' %}">Mis retiros de guardia</a></p>
         {% endif %}
     </section>
     {% endif %}
@@ -377,14 +379,14 @@
         <div style="overflow-x:auto;">
         <table style="width:100%;min-width:650px;border-collapse:collapse;background:#fff;">
             <caption style="text-align:left;padding:8px;">Accesorios pendientes de devolución</caption>
-            <thead><tr><th scope="col">Remisión / unidad</th><th scope="col">Código</th><th scope="col">Accesorio</th><th scope="col">Cantidad pendiente</th><th scope="col">Entregado por</th></tr></thead>
+            <thead><tr><th scope="col">Remisión / unidad</th><th scope="col">Código</th><th scope="col">Accesorio</th><th scope="col">Cantidad pendiente</th><th scope="col">Responsable de recepción</th></tr></thead>
             <tbody>{% for detalle in devoluciones_pendientes %}
             <tr style="border-top:1px solid #fed7aa;">
                 <td style="padding:10px;">{{ detalle.remision.numero_remision }}<br>{{ detalle.remision.cliente.nombre }}</td>
                 <td style="padding:10px;">{{ detalle.codigo_accesorio|default:"—" }}</td>
                 <td style="padding:10px;">{{ detalle.descripcion_accesorio }}</td>
                 <td style="padding:10px;text-align:center;font-weight:700;">{{ detalle.cantidad_pendiente|floatformat:2 }}</td>
-                <td style="padding:10px;">{% if detalle.remision.entregado_por %}{{ detalle.remision.entregado_por.get_full_name|default:detalle.remision.entregado_por.username }}{% else %}Sin responsable registrado: consulte a coordinación{% endif %}</td>
+                <td style="padding:10px;">{% if detalle.remision.entregado_por %}{{ detalle.remision.entregado_por.get_full_name|default:detalle.remision.entregado_por.username }}{% elif detalle.remision.retiro_guardia %}Retiro de guardia pendiente de revisión{% else %}Sin responsable registrado: consulte a coordinación{% endif %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
     </section>

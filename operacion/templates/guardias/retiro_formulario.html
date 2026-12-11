@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}{% include "guardias/_estilos.html" %}
+<div class="guardias">
+<header class="guardias__cabecera"><div><h1>Retirar accesorios durante la guardia</h1><p>Ejecutor: {{ turno.atencion.nombre }} · {{ turno.inicio|date:"d/m/Y H:i" }} — {{ turno.fin|date:"d/m/Y H:i" }}</p></div><a class="guardias__boton guardias__volver" href="{% url 'lista_retiros_guardia' %}">Mis retiros</a></header>
+<section class="guardias__tarjeta"><p class="guardias__asignacion">Registre lo que retira físicamente del taller, aunque después no lo use todo. Al guardar se genera una remisión y se trasladan esas cantidades de bodega a su cargo. No requiere intervención del compañero del teléfono.</p>
+<form method="post">{% csrf_token %}{{ form.solicitud }}{{ form.solicitud.errors }}
+{{ form.non_field_errors }}
+<div class="guardias__campo">{{ form.servicio.label_tag }}{{ form.servicio }}{{ form.servicio.errors }}</div>
+<h2 style="margin-top:20px;">Accesorios que retira</h2>
+{{ lineas.management_form }}{{ lineas.non_form_errors }}
+<div id="lineas-retiro">{% for linea in lineas %}<div class="guardias__rejilla" style="padding:12px 0;border-bottom:1px solid #e5edf3;">{{ linea.non_field_errors }}<div class="guardias__campo">{{ linea.producto.label_tag }}{{ linea.producto }}{{ linea.producto.errors }}</div><div class="guardias__campo">{{ linea.cantidad.label_tag }}{{ linea.cantidad }}{{ linea.cantidad.errors }}</div></div>{% endfor %}</div>
+<p><button type="button" id="otra-linea" class="guardias__boton guardias__volver">Agregar otro accesorio</button></p>
+<p class="guardias__ayuda">Complete solo las filas necesarias. No repita accesorios. Si no hay stock suficiente, no se registra ninguna salida.</p>
+<div class="guardias__campo">{{ form.observaciones.label_tag }}{{ form.observaciones }}{{ form.observaciones.errors }}</div>
+<p>{{ form.confirmar }} <label for="{{ form.confirmar.id_for_label }}">{{ form.confirmar.label }}</label>{{ form.confirmar.errors }}</p>
+<button type="submit" class="guardias__boton">Registrar retiro y generar remisión</button>
+</form></section></div>
+<template id="linea-vacia"><div class="guardias__rejilla" style="padding:12px 0;border-bottom:1px solid #e5edf3;"><div class="guardias__campo">{{ lineas.empty_form.producto.label_tag }}{{ lineas.empty_form.producto }}</div><div class="guardias__campo">{{ lineas.empty_form.cantidad.label_tag }}{{ lineas.empty_form.cantidad }}</div></div></template>
+<script>document.getElementById('otra-linea').addEventListener('click',function(){const total=document.getElementById('id_accesorios-TOTAL_FORMS');const n=Number(total.value);if(n>=20){this.disabled=true;return;}document.getElementById('lineas-retiro').insertAdjacentHTML('beforeend',document.getElementById('linea-vacia').innerHTML.replace(/__prefix__/g,String(n)));total.value=n+1;if(n+1>=20)this.disabled=true;});</script>
+{% endblock %}

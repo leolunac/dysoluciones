@@ -3597,18 +3597,20 @@ def conciliar_remision(request, remision_id):
     if not puede_gestionar_remisiones(request.user):
         return HttpResponseForbidden("No está autorizado para conciliar remisiones.")
     remision = get_object_or_404(RemisionTecnico.objects.select_related('tecnico', 'entregado_por'), pk=remision_id)
-    puede_recibir = puede_recibir_devolucion(request.user, remision)
     if request.method == "POST":
         remision, formset, guardado = procesar_recepcion_remision(remision.pk, request.user, request.POST)
         if guardado:
             return redirect("lista_remisiones")
     else:
         formset = DetalleConciliacionFormSet(instance=remision)
+    from .devoluciones_remisiones import remision_cerrada
+    conciliada = remision_cerrada(remision)
+    puede_recibir = puede_recibir_devolucion(request.user, remision) and not conciliada
     recepciones = remision.detalles.values_list('pk', flat=True)
     from .models import RecepcionDevolucionRemision
     historial_recepciones = RecepcionDevolucionRemision.objects.filter(detalle_id__in=recepciones).select_related('detalle', 'recibido_por')
     return render(request, "remisiones/conciliar.html", {
-        "remision": remision, "formset": formset,
+        "remision": remision, "formset": formset, "conciliada": conciliada,
         "puede_recibir": puede_recibir, "historial_recepciones": historial_recepciones,
     })
 # =========================================

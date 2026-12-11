@@ -1,3 +1,6 @@
+from urllib.parse import urlencode
+from django.urls import reverse
+from django.core.exceptions import ValidationError
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -11,6 +14,8 @@ from django.views.decorators.http import require_POST
 from operacion.models import AccesorioActividad
 
 from .models import (
+    Cotizacion,
+    CambioClasificacionMaterial,
     CatalogoPrecio,
     DetalleLiquidacion,
     Liquidacion,
@@ -54,6 +59,15 @@ def _exigir_elaboracion(user):
         raise PermissionDenied
 
 
+def _cotizaciones_aprobadas():
+    # El flujo vigente registra la aprobación interna como LISTA_ENVIAR.
+    # APROBADA se conserva por compatibilidad con cotizaciones históricas.
+    return Cotizacion.objects.filter(es_prueba=False).filter(
+        Q(estado="APROBADA") | Q(estado__in=["LISTA_ENVIAR", "ENVIADA"],
+            aprobado_por__isnull=False, fecha_aprobacion__isnull=False)
+    )
+
+
 @login_required
 def lista_materiales_utilizados(request):
     _exigir_consulta(request.user)
@@ -66,6 +80,7 @@ def lista_materiales_utilizados(request):
             "actividad__tecnico",
             "actividad__remision",
             "revision_facturacion__catalogo_precio",
+            "revision_facturacion__cotizacion_incluida",
             "revision_facturacion__detalle_liquidacion__liquidacion",
             "revision_facturacion__revisado_por",
         )
@@ -122,12 +137,18 @@ def lista_materiales_utilizados(request):
         )
     }
 
+    cotizaciones_por_cliente = {}
+    clientes_pagina = {c.actividad.cliente_id for c in pagina.object_list}
+    for cotizacion in _cotizaciones_aprobadas().filter(cliente_id__in=clientes_pagina).order_by("-pk"):
+        cotizaciones_por_cliente.setdefault(cotizacion.cliente_id, []).append(cotizacion)
+
     for consumo in pagina.object_list:
         try:
             revision = consumo.revision_facturacion
         except RevisionMaterialUtilizado.DoesNotExist:
             revision = None
 
+        consumo.cotizaciones_disponibles = cotizaciones_por_cliente.get(consumo.actividad.cliente_id, [])
         consumo.revision_actual = revision
         consumo.precio_actual = (
             precios.get(consumo.accesorio.codigo)
@@ -150,6 +171,7 @@ def lista_materiales_utilizados(request):
         "gestion_comercial/materiales_utilizados/lista.html",
         {
             "pagina": pagina,
+            "filtros_url": urlencode({"estado": estado, "buscar": buscar, "fecha_desde": fecha_desde, "fecha_hasta": fecha_hasta}),
             "estados": RevisionMaterialUtilizado.ESTADOS,
             "filtro_estado": estado,
             "buscar": buscar,
@@ -163,76 +185,73 @@ def lista_materiales_utilizados(request):
     )
 
 
+def _volver_materiales(request):
+    filtros = {campo: request.POST.get("volver_" + campo, "")
+        for campo in ["estado", "buscar", "fecha_desde", "fecha_hasta", "pagina"]
+        if "volver_" + campo in request.POST}
+    base = reverse("gestion_comercial:lista_materiales_utilizados")
+    return redirect(base + ("?" + urlencode(filtros) if filtros else ""))
+
+
+def _foto_clasificacion(revision):
+    if revision is None:
+        return {}
+    return {"estado": revision.estado, "cotizacion_id": revision.cotizacion_incluida_id,
+        "cotizacion": revision.cotizacion_numero_snapshot, "observaciones": revision.observaciones,
+        "cantidad": str(revision.cantidad_snapshot),
+        "precio": str(revision.valor_unitario_sugerido) if revision.valor_unitario_sugerido is not None else None}
+
+
 @login_required
 @require_POST
 def clasificar_material_utilizado(request, consumo_id):
     _exigir_clasificacion(request.user)
-
-    consumo = get_object_or_404(
-        AccesorioActividad.objects.select_related(
-            "accesorio",
-            "actividad__cliente",
-        ),
-        pk=consumo_id,
-    )
-
     estado = request.POST.get("estado", "").strip()
-    estados_validos = {valor for valor, _ in RevisionMaterialUtilizado.ESTADOS}
-    if estado not in estados_validos:
+    if estado not in {valor for valor, _ in RevisionMaterialUtilizado.ESTADOS}:
         messages.error(request, "La clasificación seleccionada no es válida.")
-        return redirect("gestion_comercial:lista_materiales_utilizados")
-
-    revision_existente = RevisionMaterialUtilizado.objects.filter(
-        consumo=consumo,
-    ).first()
-    if (
-        revision_existente
-        and revision_existente.detalle_liquidacion_id
-    ):
-        messages.error(
-            request,
-            "El material ya pertenece a una liquidación y no puede reclasificarse.",
-        )
-        return redirect("gestion_comercial:lista_materiales_utilizados")
-
-    catalogo = None
-    if consumo.accesorio_id:
-        catalogo = CatalogoPrecio.objects.filter(
-            codigo=consumo.accesorio.codigo,
-            activo=True,
-        ).first()
-
-    if estado == "FACTURAR" and catalogo is None:
-        messages.error(
-            request,
-            "No se puede enviar a facturación porque el accesorio no tiene un precio activo.",
-        )
-        return redirect("gestion_comercial:lista_materiales_utilizados")
-
-    descripcion = (
-        consumo.accesorio.descripcion
-        if consumo.accesorio_id
-        else consumo.descripcion_otro or "Accesorio no catalogado"
-    )
-    codigo = consumo.accesorio.codigo if consumo.accesorio_id else ""
-
-    RevisionMaterialUtilizado.objects.update_or_create(
-        consumo=consumo,
-        defaults={
-            "estado": estado,
-            "catalogo_precio": catalogo,
-            "codigo_snapshot": codigo,
-            "descripcion_snapshot": descripcion,
-            "cantidad_snapshot": consumo.cantidad,
-            "valor_unitario_sugerido": catalogo.valor if catalogo else None,
-            "observaciones": request.POST.get("observaciones", "").strip(),
-            "revisado_por": request.user,
-            "revisado_en": timezone.now(),
-        },
-    )
-
-    messages.success(request, "El material fue clasificado correctamente.")
-    return redirect("gestion_comercial:lista_materiales_utilizados")
+        return _volver_materiales(request)
+    try:
+        with transaction.atomic():
+            consumo = get_object_or_404(AccesorioActividad.objects.select_for_update(), pk=consumo_id)
+            revision = RevisionMaterialUtilizado.objects.select_for_update().filter(consumo=consumo).first()
+            if revision and revision.detalle_liquidacion_id:
+                raise ValidationError("El material ya pertenece a una liquidación y no puede reclasificarse.")
+            cotizacion = None
+            if estado == "INCLUIDO_COTIZACION":
+                identificador = request.POST.get("cotizacion", "").strip()
+                if not identificador.isdigit():
+                    raise ValidationError("Seleccione la cotización aprobada que ya incluye este material.")
+                cotizacion = _cotizaciones_aprobadas().select_for_update().filter(
+                    pk=identificador, cliente_id=consumo.actividad.cliente_id,
+                ).first()
+                if not cotizacion:
+                    raise ValidationError("La cotización debe estar aprobada y pertenecer a la misma unidad.")
+            catalogo = CatalogoPrecio.objects.filter(codigo=consumo.accesorio.codigo, activo=True).first() if consumo.accesorio_id else None
+            if estado == "FACTURAR" and catalogo is None:
+                raise ValidationError("No se puede enviar a facturación porque el accesorio no tiene un precio activo.")
+            anterior = _foto_clasificacion(revision)
+            if revision is None:
+                revision = RevisionMaterialUtilizado(consumo=consumo)
+            revision.estado = estado
+            revision.catalogo_precio = catalogo
+            revision.codigo_snapshot = consumo.accesorio.codigo if consumo.accesorio_id else ""
+            revision.descripcion_snapshot = consumo.accesorio.descripcion if consumo.accesorio_id else consumo.descripcion_otro or "Accesorio no catalogado"
+            revision.cantidad_snapshot = consumo.cantidad
+            revision.valor_unitario_sugerido = catalogo.valor if catalogo else None
+            revision.observaciones = request.POST.get("observaciones", "").strip()
+            revision.cotizacion_incluida = cotizacion
+            revision.cotizacion_numero_snapshot = (cotizacion.numero_cotizacion or str(cotizacion.pk)) if cotizacion else ""
+            revision.revisado_por = request.user
+            revision.revisado_en = timezone.now()
+            revision.full_clean()
+            revision.save()
+            CambioClasificacionMaterial.objects.create(revision=revision, anterior=anterior,
+                nueva=_foto_clasificacion(revision), registrado_por=request.user)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    else:
+        messages.success(request, f"El material fue clasificado correctamente: {revision.get_estado_display()}.")
+    return _volver_materiales(request)
 
 
 @login_required

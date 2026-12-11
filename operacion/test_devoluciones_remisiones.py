@@ -39,7 +39,7 @@ class RecepcionDevolucionesTests(TestCase):
     def setUpTestData(cls):
         cls.entregador = User.objects.create_user('entregador')
         cls.otro = User.objects.create_user('otro_coordinador')
-        grupo = Group.objects.create(name='GESTION_COORDINADOR')
+        grupo = Group.objects.get_or_create(name='GESTION_COORDINADOR')[0]
         cls.entregador.groups.add(grupo)
         cls.otro.groups.add(grupo)
         cls.usuario = User.objects.create_user('tecnico_devoluciones')
@@ -123,7 +123,7 @@ class RecepcionDevolucionesTests(TestCase):
 
     def test_reenvio_no_duplica_stock_ni_recepcion(self):
         self.recibir('6')
-        self.assertEqual(self.recibir('6').status_code, 302)
+        self.assertContains(self.recibir('6'), 'Esta remisión ya fue conciliada')
         self.assertEqual(RecepcionDevolucionRemision.objects.count(), 1)
         self.assertEqual(MovimientoInventario.objects.filter(tipo='DEVOLUCION').count(), 1)
         self.assertEqual(self.saldo(self.bodega), Decimal('96'))
@@ -247,3 +247,61 @@ class RecepcionDevolucionesTests(TestCase):
         self.remision.save(update_fields=['entregado_por'])
         self.client.force_login(self.usuario)
         self.assertContains(self.client.get(reverse('panel_tecnico')), 'Sin responsable registrado')
+
+    def test_cerrada_muestra_aviso_sin_formulario_de_recepcion(self):
+        self.recibir('6')
+        r = self.client.get(reverse('conciliar_remision', args=[self.remision.pk]))
+        self.assertContains(r, 'Esta remisión ya fue conciliada')
+        self.assertContains(r, 'Recepciones confirmadas')
+        self.assertNotContains(r, 'name="confirmar_recepcion"')
+        self.assertNotContains(r, 'Confirmar recepción y guardar')
+        self.assertNotContains(r, 'name="detalles-0-cantidad_devuelta"')
+        self.assertNotContains(r, 'name="detalles-0-observaciones"')
+
+    def test_post_manipulado_no_modifica_remision_cerrada(self):
+        self.recibir('6')
+        self.detalle.refresh_from_db()
+        observacion = self.detalle.observaciones
+        actualizado = RemisionTecnico.objects.get(pk=self.remision.pk).actualizado
+        datos = self.datos('0')
+        datos['detalles-0-observaciones'] = 'Cambio posterior indebido'
+        r = self.client.post(reverse('conciliar_remision', args=[self.remision.pk]), datos)
+        self.assertContains(r, 'Esta remisión ya fue conciliada')
+        self.detalle.refresh_from_db()
+        self.assertEqual(self.detalle.cantidad_devuelta, Decimal('6'))
+        self.assertEqual(self.detalle.observaciones, observacion)
+        self.assertEqual(RemisionTecnico.objects.get(pk=self.remision.pk).actualizado, actualizado)
+        self.assertEqual(RecepcionDevolucionRemision.objects.count(), 1)
+        self.assertEqual(MovimientoInventario.objects.filter(tipo='DEVOLUCION').count(), 1)
+        self.assertEqual(self.saldo(self.bodega), Decimal('96'))
+
+    def test_servicio_directo_bloquea_guardado_cerrado(self):
+        from .devoluciones_remisiones import procesar_recepcion_remision
+        self.recibir('6')
+        _, formset, guardado = procesar_recepcion_remision(self.remision.pk, self.entregador, self.datos('5'))
+        self.assertFalse(guardado)
+        self.assertIn('ya fue conciliada', str(formset.non_form_errors()))
+        self.detalle.refresh_from_db()
+        self.assertEqual(self.detalle.cantidad_devuelta, Decimal('6'))
+
+    def test_parcial_mantiene_formulario_habilitado(self):
+        self.recibir('2')
+        r = self.client.get(reverse('conciliar_remision', args=[self.remision.pk]))
+        self.assertNotContains(r, 'Esta remisión ya fue conciliada')
+        self.assertContains(r, 'Confirmar recepción y guardar')
+        self.assertContains(r, 'name="detalles-0-cantidad_devuelta"')
+        self.assertEqual(self.recibir('6').status_code, 302)
+
+    def test_sin_saldo_es_consulta_aunque_estado_no_actualizado(self):
+        self.recibir('6')
+        RemisionTecnico.objects.filter(pk=self.remision.pk).update(estado='PENDIENTE')
+        r = self.client.get(reverse('conciliar_remision', args=[self.remision.pk]))
+        self.assertContains(r, 'Esta remisión ya fue conciliada')
+        self.assertNotContains(r, 'Confirmar recepción y guardar')
+        self.assertContains(self.recibir('6'), 'Esta remisión ya fue conciliada')
+        self.assertEqual(RecepcionDevolucionRemision.objects.count(), 1)
+
+    def test_otro_usuario_no_puede_enviar_post_a_cerrada(self):
+        self.recibir('6')
+        self.assertEqual(self.recibir(usuario=self.otro).status_code, 403)
+        self.assertEqual(RecepcionDevolucionRemision.objects.count(), 1)

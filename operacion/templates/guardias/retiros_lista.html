@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}{% include "guardias/_estilos.html" %}
+<div class="guardias">
+<header class="guardias__cabecera"><div><h1>{% if responsable %}Retiros de accesorios en guardia{% else %}Mis retiros de guardia{% endif %}</h1><p>Salida de bodega a cargo del ejecutor, con revisión posterior.</p></div><a class="guardias__boton guardias__volver" href="{% if responsable %}{% url 'lista_remisiones' %}{% else %}{% url 'panel_tecnico' %}{% endif %}">Volver</a></header>
+{% for message in messages %}<div class="guardias__mensaje" role="status">{{ message }}</div>{% endfor %}
+<section class="guardias__tarjeta"><h2>Pendientes de revisión: {{ pendientes }}</h2>
+{% if turno_retiro %}<p><a class="guardias__boton" href="{% url 'nuevo_retiro_guardia' %}">Registrar retiro de accesorios</a></p>{% endif %}
+<form method="get"><label for="estado-retiro">Estado</label><select name="estado" id="estado-retiro"><option value="">Todos</option><option value="PENDIENTE"{% if estado == 'PENDIENTE' %} selected{% endif %}>Pendientes de revisión</option><option value="REVISADO"{% if estado == 'REVISADO' %} selected{% endif %}>Revisados</option></select> <button class="guardias__boton" type="submit">Filtrar</button></form>
+<p class="guardias__ayuda">El retiro ya movió el inventario a la custodia del técnico. Su aprobación posterior no repite la salida y no confirma la devolución física.</p>
+<div class="guardias__tabla"><table><thead><tr><th>Retiro / fecha</th><th>Caso / unidad</th><th>Técnico</th><th>Remisión</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+{% for retiro in pagina %}<tr><td>#{{ retiro.pk }}<br>{{ retiro.retirado_en|date:"d/m/Y H:i" }}</td><td>{{ retiro.servicio.numero_caso }}<br>{{ retiro.servicio.cliente.nombre }}</td><td>{{ retiro.guardia.atencion.nombre }}</td><td>{{ retiro.remision.numero_remision }}</td><td>{{ retiro.get_estado_display }}</td><td><a class="guardias__boton" href="{% url 'detalle_retiro_guardia' retiro.pk %}">{% if responsable and retiro.estado == 'PENDIENTE' %}Revisar{% else %}Consultar{% endif %}</a></td></tr>
+{% empty %}<tr><td colspan="6">No hay retiros para este filtro.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if pagina.has_previous %}<a href="?estado={{ estado }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %} Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?estado={{ estado }}&pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+</section></div>{% endblock %}

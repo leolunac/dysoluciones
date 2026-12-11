@@ -1,0 +1,47 @@
+<section class="panel" aria-labelledby="titulo-concepto-tecnico" style="margin-bottom:20px;">
+<h2 id="titulo-concepto-tecnico">Informe técnico y concepto revisado</h2>
+<p class="ayuda">El informe original se conserva. Coordinación puede aclarar el diagnóstico y el trabajo realizado durante la revisión de la liquidación.</p>
+<h3>Información original del técnico</h3>
+{% for informe in informes_concepto %}
+<article style="border:1px solid #d7e3ec;border-radius:8px;padding:14px;margin:12px 0;">
+<strong>{{ informe.numero_informe|default:informe.pk }}</strong> · {{ informe.fecha|date:"d/m/Y" }} · {{ informe.tecnico.nombre }}
+{% if informe.servicio %}<p><strong>Caso:</strong> {{ informe.servicio.numero_caso|default:informe.servicio_id }}<br><strong>Solicitud reportada:</strong> {{ informe.servicio.descripcion_falla|linebreaksbr }}</p>{% endif %}
+<p><strong>Diagnóstico / condición encontrada:</strong><br>{{ informe.diagnostico|default:"No registrado por el técnico"|linebreaksbr }}</p>
+<p><strong>Trabajo realizado:</strong><br>{{ informe.labor_realizada|linebreaksbr }}</p>
+</article>
+{% empty %}<p>No hay informes vinculados a esta liquidación. Coordinación puede seleccionar informes enviados de esta unidad al revisar el concepto.</p>{% endfor %}
+{% if liquidacion.concepto_revisado_en %}
+<div style="padding:15px;border:1px solid #a7daca;background:#eefaf5;border-radius:8px;">
+<h3>Concepto vigente para facturación</h3>
+<p><strong>Diagnóstico revisado:</strong><br>{{ liquidacion.diagnostico_revisado|linebreaksbr }}</p>
+<p><strong>Trabajo realizado, revisado:</strong><br>{{ liquidacion.trabajo_revisado|linebreaksbr }}</p>
+<p>Revisado por {{ liquidacion.concepto_revisado_por.get_full_name|default:liquidacion.concepto_revisado_por.username }} · {{ liquidacion.concepto_revisado_en|date:"d/m/Y H:i" }}</p>
+</div>
+{% endif %}
+{% if puede_revisar_concepto %}
+<h3>Aclaración de coordinación</h3>
+<form method="post" action="{% url 'gestion_comercial:guardar_concepto_coordinador' liquidacion.id %}">
+{% csrf_token %}{{ form_concepto.version }}
+{% if form_concepto.non_field_errors %}<div role="alert" class="errores">{{ form_concepto.non_field_errors }}</div>{% endif %}
+{% for campo in form_concepto.visible_fields %}
+<div style="margin:14px 0;">
+<label for="{{ campo.id_for_label }}" style="display:block;font-weight:bold;margin-bottom:6px;">{{ campo.label }}</label>
+{{ campo }}{% if campo.errors %}<div role="alert" class="errores">{{ campo.errors }}</div>{% endif %}
+{% if campo.name == "informes" %}<p class="ayuda">Se muestran únicamente informes enviados de esta unidad. Los informes de materiales ya incorporados permanecen vinculados. En computador use Ctrl para seleccionar varios.</p>{% endif %}
+</div>{% endfor %}
+<button type="submit" class="btn btn-primary">Guardar concepto revisado</button>
+</form>
+{% elif not liquidacion.concepto_revisado_en %}
+<p class="ayuda">Todavía no hay una aclaración de coordinación. Se conserva el concepto inicial: {{ liquidacion.descripcion }}</p>
+{% endif %}
+{% if historial_concepto %}
+<details style="margin-top:18px;"><summary>Historial de revisiones del concepto</summary>
+{% for revision in historial_concepto %}<article style="border-top:1px solid #d7e3ec;padding:12px 0;">
+<p><strong>{{ revision.registrado_por.get_full_name|default:revision.registrado_por.username }}</strong> · {{ revision.registrado_en|date:"d/m/Y H:i" }}<br><strong>Motivo:</strong> {{ revision.motivo|linebreaksbr }}</p>
+<p><strong>Diagnóstico guardado:</strong><br>{{ revision.diagnostico_nuevo|linebreaksbr }}</p>
+<p><strong>Trabajo guardado:</strong><br>{{ revision.trabajo_nuevo|linebreaksbr }}</p>
+<details><summary>Textos anteriores y originales conservados</summary>
+<p><strong>Diagnóstico anterior:</strong> {{ revision.diagnostico_anterior|default:"Sin revisión anterior"|linebreaksbr }}<br><strong>Trabajo anterior:</strong> {{ revision.trabajo_anterior|default:"Sin revisión anterior"|linebreaksbr }}</p>
+{% for origen in revision.informes_originales %}<p><strong>Informe {{ origen.numero }}</strong> · {{ origen.tecnico }}<br><strong>Diagnóstico original:</strong> {{ origen.diagnostico|default:"No registrado"|linebreaksbr }}<br><strong>Trabajo original:</strong> {{ origen.trabajo|linebreaksbr }}</p>{% endfor %}
+</details></article>{% endfor %}</details>{% endif %}
+</section>

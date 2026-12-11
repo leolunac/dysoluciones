@@ -1,4 +1,4 @@
-﻿﻿{% load l10n %}
+{% load l10n %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -396,7 +396,7 @@
 
         <p>
             <strong>Trabajo:</strong>
-            {{ liquidacion.descripcion }}
+            {{ liquidacion.concepto_para_facturacion }}
         </p>
 
         <span class="estado">
@@ -442,6 +442,8 @@
         {% endif %}
     </div>
     {% endif %}
+
+    {% include "gestion_comercial/_concepto_coordinador.html" %}
 
     <div class="grid">
 

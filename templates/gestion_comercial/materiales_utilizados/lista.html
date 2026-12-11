@@ -71,7 +71,7 @@
                         <td><strong>{{ consumo.codigo_facturacion }}</strong><br>{{ consumo.descripcion_facturacion }}</td>
                         <td>{{ consumo.cantidad }}</td>
                         <td>{% if consumo.revision_actual.valor_unitario_sugerido != None %}${{ consumo.revision_actual.valor_unitario_sugerido|floatformat:2 }}{% elif consumo.precio_actual %}${{ consumo.precio_actual.valor|floatformat:2 }}{% else %}<span class="precio-falta">Sin precio</span>{% endif %}</td>
-                        <td><span class="estado">{% if consumo.revision_actual %}{{ consumo.revision_actual.get_estado_display }}{% else %}Pendiente de revisión{% endif %}</span>{% if consumo.revision_actual.detalle_liquidacion %}<br><strong>Liquidación #{{ consumo.revision_actual.detalle_liquidacion.liquidacion_id }}</strong>{% endif %}{% if consumo.revision_actual.observaciones %}<br>{{ consumo.revision_actual.observaciones }}{% endif %}</td>
+                        <td><span class="estado">{% if consumo.revision_actual %}{{ consumo.revision_actual.get_estado_display }}{% else %}Pendiente de revisión{% endif %}</span>{% if consumo.revision_actual.detalle_liquidacion %}<br><strong>Liquidación #{{ consumo.revision_actual.detalle_liquidacion.liquidacion_id }}</strong>{% endif %}{% if consumo.revision_actual.cotizacion_incluida_id %}<br><strong>Cotización {{ consumo.revision_actual.cotizacion_numero_snapshot }}</strong><br>No cobrar este material por separado.{% endif %}{% if consumo.revision_actual.observaciones %}<br>{{ consumo.revision_actual.observaciones }}{% endif %}</td>
                         {% if puede_clasificar %}
                         <td class="gestion">
                             {% if consumo.revision_actual.detalle_liquidacion_id %}
@@ -79,7 +79,14 @@
                             {% else %}
                             <form method="post" action="{% url 'gestion_comercial:clasificar_material_utilizado' consumo.id %}">
                                 {% csrf_token %}
+                                <input type="hidden" name="volver_estado" value="{{ filtro_estado }}">
+                                <input type="hidden" name="volver_buscar" value="{{ buscar }}">
+                                <input type="hidden" name="volver_fecha_desde" value="{{ fecha_desde }}">
+                                <input type="hidden" name="volver_fecha_hasta" value="{{ fecha_hasta }}">
+                                <input type="hidden" name="volver_pagina" value="{{ pagina.number }}">
                                 <select name="estado" required>{% for valor, nombre in estados %}<option value="{{ valor }}"{% if consumo.revision_actual.estado == valor %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select>
+                                <div data-cotizacion><label for="cotizacion-{{ consumo.id }}">Cotización aprobada</label>
+                                <select name="cotizacion" id="cotizacion-{{ consumo.id }}"><option value="">Seleccione si corresponde</option>{% for cotizacion in consumo.cotizaciones_disponibles %}<option value="{{ cotizacion.pk }}"{% if consumo.revision_actual.cotizacion_incluida_id == cotizacion.pk %} selected{% endif %}>{{ cotizacion.numero_cotizacion|default:cotizacion.pk }} · {{ cotizacion.asunto }}</option>{% endfor %}</select></div>
                                 <input name="observaciones" value="{{ consumo.revision_actual.observaciones|default:'' }}" placeholder="Observación comercial">
                                 <button class="btn btn-azul" type="submit">Guardar clasificación</button>
                             </form>
@@ -96,12 +103,21 @@
 
         {% if pagina.has_other_pages %}
         <div class="paginacion">
-            {% if pagina.has_previous %}<a href="?pagina={{ pagina.previous_page_number }}&estado={{ filtro_estado }}&buscar={{ buscar }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">Anterior</a>{% endif %}
+            {% if pagina.has_previous %}<a href="?pagina={{ pagina.previous_page_number }}&{{ filtros_url }}">Anterior</a>{% endif %}
             <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-            {% if pagina.has_next %}<a href="?pagina={{ pagina.next_page_number }}&estado={{ filtro_estado }}&buscar={{ buscar }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">Siguiente</a>{% endif %}
+            {% if pagina.has_next %}<a href="?pagina={{ pagina.next_page_number }}&{{ filtros_url }}">Siguiente</a>{% endif %}
         </div>
         {% endif %}
     </div>
 </div>
+<script>
+document.querySelectorAll('.gestion form').forEach(function(form){
+ const estado=form.querySelector('select[name="estado"]');
+ const bloque=form.querySelector('[data-cotizacion]');
+ if(!estado || !bloque)return;
+ function actualizar(){const incluida=estado.value==='INCLUIDO_COTIZACION';bloque.hidden=!incluida;bloque.querySelector('select').required=incluida;}
+ estado.addEventListener('change',actualizar);actualizar();
+});
+</script>
 </body>
 </html>
