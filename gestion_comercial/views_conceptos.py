@@ -11,6 +11,13 @@ from .conceptos_liquidacion import guardar_concepto
 def guardar_concepto_coordinador(request, liquidacion_id):
     get_object_or_404(Liquidacion, pk=liquidacion_id)
     liquidacion, form, guardado = guardar_concepto(liquidacion_id, request.user, request.POST)
+    from .modelos_costeo import CosteoServicio
+    if CosteoServicio.objects.filter(liquidacion=liquidacion).exists():
+        if not guardado:
+            from .views_costeo import render_costeo
+            return render_costeo(request, liquidacion, concepto=form, status=400)
+        messages.success(request, 'Concepto revisado guardado. El informe original se conserva.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
     if not guardado:
         # La vista de edición conserva permisos, formulario y contexto originales.
         from django.shortcuts import render

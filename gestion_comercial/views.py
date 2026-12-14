@@ -1,3 +1,4 @@
+from .modelos_costeo import CosteoServicio
 from django.db import transaction
 from .conceptos_liquidacion import contexto_concepto
 from pathlib import Path
@@ -207,6 +208,11 @@ def editar_liquidacion(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
+
     if request.method == "POST":
         _exigir(request.user, GRUPO_AUXILIAR)
 
@@ -284,6 +290,11 @@ def crear_accesorio(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
+
     if (
         not request.user.is_superuser
         and liquidacion.creado_por_id != request.user.id
@@ -355,6 +366,11 @@ def enviar_revision(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
+
     if (
         not request.user.is_superuser
         and liquidacion.creado_por_id != request.user.id
@@ -417,6 +433,11 @@ def eliminar_detalle(request, detalle_id):
     )
     liquidacion = detalle.liquidacion
 
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
+
     if (
         not request.user.is_superuser
         and liquidacion.creado_por_id != request.user.id
@@ -447,6 +468,11 @@ def editar_detalle(request, detalle_id):
         id=detalle_id,
     )
     liquidacion = detalle.liquidacion
+
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
 
     if (
         not request.user.is_superuser
@@ -531,6 +557,11 @@ def aprobar_liquidacion(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
+
     if (
         not request.user.is_superuser
         and liquidacion.creado_por_id == request.user.id
@@ -570,6 +601,11 @@ def devolver_liquidacion(request, liquidacion_id):
         Liquidacion,
         id=liquidacion_id,
     )
+
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
 
     if (
         not request.user.is_superuser
@@ -624,6 +660,11 @@ def enviar_facturacion(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
+
     if liquidacion.estado != "APROBADA":
         return redirect(
             "gestion_comercial:editar_liquidacion",
@@ -653,6 +694,11 @@ def marcar_facturada(request, liquidacion_id):
         Liquidacion,
         id=liquidacion_id,
     )
+
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        if request.method == 'POST':
+            raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
+        return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion.pk)
 
     if liquidacion.estado not in [
         "APROBADA",

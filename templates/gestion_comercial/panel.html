@@ -34,8 +34,12 @@
             justify-content: space-between;
             align-items: center;
             gap: 12px;
+            flex-wrap: wrap;
             margin-bottom: 12px;
         }
+
+        .encabezado > div:first-child { flex: 1 1 240px; min-width: 0; }
+        .encabezado .acciones { flex: 2 1 520px; min-width: 0; }
 
         .encabezado h1 {
             margin: 0 0 3px 0;
@@ -206,6 +210,7 @@
 </head>
 
 <body>
+
 <div class="contenedor">
 
     <div class="encabezado">
@@ -219,6 +224,11 @@
             <span class="usuario">
                 Usuario: {{ request.user.username }}
             </span>
+
+            <a href="{% url 'gestion_comercial:listado_liquidaciones' %}"
+               class="btn btn-blanco" title="Liquidaciones compartidas y costeo de servicios">
+                Liquidaciones compartidas
+            </a>
 
             {% if puede_elaborar %}
             <a href="{% url 'gestion_comercial:nueva_liquidacion' %}"

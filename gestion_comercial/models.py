@@ -166,6 +166,11 @@ class Liquidacion(models.Model):
     # =====================================================
 
     def recalcular_totales(self):
+        if self.pk:
+            from .modelos_costeo import CosteoServicio
+            if CosteoServicio.objects.filter(liquidacion_id=self.pk).exists():
+                from .costeo_servicios import recalcular_costeo
+                return recalcular_costeo(self)
 
         detalles = self.detalles.all()
 
@@ -887,3 +892,6 @@ class CambioClasificacionMaterial(models.Model):
 
     class Meta:
         ordering = ["-registrado_en", "-pk"]
+
+
+from .modelos_costeo import ConfiguracionCosteo, CosteoServicio, LineaCosteo, EventoCosteo

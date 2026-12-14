@@ -38,6 +38,7 @@ class InformesChoice(forms.ModelMultipleChoiceField):
 
 
 class ConceptoCoordinadorForm(forms.Form):
+    costeo_version = forms.IntegerField(required=False, widget=forms.HiddenInput)
     version = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
     informes = InformesChoice(queryset=ActividadTecnico.objects.none(), required=False,
         label="Informes de referencia de esta unidad", widget=forms.SelectMultiple(attrs={"size": 5, "class": "campo"}))
@@ -50,6 +51,14 @@ class ConceptoCoordinadorForm(forms.Form):
         self.fields["informes"].queryset = ActividadTecnico.objects.filter(
             cliente_id=liquidacion.cliente_id, enviado_en__isnull=False,
         ).select_related("tecnico").order_by("-fecha", "-pk")
+        from .modelos_costeo import CosteoServicio
+        c = CosteoServicio.objects.filter(liquidacion=liquidacion).first()
+        if c:
+            self.fields['informes'].queryset = self.fields['informes'].queryset.filter(pk__in=[i['id'] for i in c.origen_snapshot])
+            self.fields['informes'].disabled = True
+            self.initial['informes'] = [i['id'] for i in c.origen_snapshot]
+            self.initial['costeo_version'] = c.version
+
 
 
 def inicial_concepto(liquidacion):
@@ -85,6 +94,11 @@ def guardar_concepto(liquidacion_id, usuario, datos):
     if form.cleaned_data["version"] != version:
         form.add_error(None, "El concepto cambió en otra sesión. Recargue la liquidación antes de editar.")
         return liquidacion, form, False
+    from .modelos_costeo import CosteoServicio
+    c = CosteoServicio.objects.select_for_update().filter(liquidacion=liquidacion).first()
+    if c and form.cleaned_data['costeo_version'] != c.version:
+        form.add_error(None, 'La liquidación cambió en otra sesión. Actualice antes de revisar el concepto.')
+        return liquidacion, form, False
     # Los informes asociados a consumos incorporados siempre se conservan como origen.
     ids = set(form.cleaned_data["informes"].values_list("pk", flat=True))
     ids.update(informes_de_materiales(liquidacion).values_list("pk", flat=True))
@@ -107,4 +121,8 @@ def guardar_concepto(liquidacion_id, usuario, datos):
     liquidacion.concepto_revisado_en = timezone.now()
     liquidacion.save(update_fields=["diagnostico_revisado", "trabajo_revisado", "concepto_revisado_por", "concepto_revisado_en", "fecha_actualizacion"])
     liquidacion.informes_referencia.set(informes)
+    if c:
+        from .costeo_servicios import avanzar_version, evento
+        avanzar_version(c)
+        evento(c, usuario, 'Concepto revisado por coordinación', {'revision': liquidacion.historial_concepto.order_by('-pk').values_list('pk', flat=True).first()})
     return liquidacion, form, True

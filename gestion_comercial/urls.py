@@ -1,3 +1,4 @@
+from . import views_costeo
 from . import views_conceptos
 from django.urls import path
 
@@ -10,6 +11,12 @@ app_name = "gestion_comercial"
 
 
 urlpatterns = [
+    path('liquidaciones-compartidas/', views_costeo.listado_liquidaciones, name='listado_liquidaciones'),
+    path('servicios-para-liquidar/', views_costeo.servicios_liquidar, name='servicios_liquidar'),
+    path('costeo/configuracion/', views_costeo.configuracion_costeo, name='configuracion_costeo'),
+    path('costeo/preparar/<int:informe_id>/', views_costeo.preparar_costeo, name='preparar_costeo'),
+    path('<int:liquidacion_id>/costeo/', views_costeo.detalle_costeo, name='detalle_costeo'),
+    path('<int:liquidacion_id>/costeo/estado/', views_costeo.estado_costeo, name='estado_costeo'),
     path("<int:liquidacion_id>/concepto-coordinador/", views_conceptos.guardar_concepto_coordinador, name="guardar_concepto_coordinador"),
 
     # =====================================================

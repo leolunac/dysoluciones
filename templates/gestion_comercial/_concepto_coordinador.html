@@ -21,7 +21,7 @@
 {% if puede_revisar_concepto %}
 <h3>Aclaración de coordinación</h3>
 <form method="post" action="{% url 'gestion_comercial:guardar_concepto_coordinador' liquidacion.id %}">
-{% csrf_token %}{{ form_concepto.version }}
+{% csrf_token %}{{ form_concepto.version }}{{ form_concepto.costeo_version }}
 {% if form_concepto.non_field_errors %}<div role="alert" class="errores">{{ form_concepto.non_field_errors }}</div>{% endif %}
 {% for campo in form_concepto.visible_fields %}
 <div style="margin:14px 0;">

@@ -263,6 +263,10 @@ def agregar_materiales_liquidacion(request, liquidacion_id):
         Liquidacion.objects.select_related("cliente"),
         pk=liquidacion_id,
     )
+    from .modelos_costeo import CosteoServicio
+    if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
+        raise PermissionDenied('Los materiales de este costeo se incorporan desde su informe de origen.')
+
     if (
         not request.user.is_superuser
         and liquidacion.creado_por_id != request.user.id
