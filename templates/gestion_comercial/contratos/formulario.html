@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -29,10 +30,14 @@
 </head>
 <body>
 <div class="contenedor">
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
         <div><h1>{{ titulo }}</h1><p class="subtitulo">Información comercial y programación básica del contrato.</p></div>
         <a class="btn btn-blanco" href="{% url 'gestion_comercial:lista_contratos_pases' %}">Volver al listado</a>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     {% if guardado %}<div class="exito">Los cambios se guardaron correctamente.</div>{% endif %}
 

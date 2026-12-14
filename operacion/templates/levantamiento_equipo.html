@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -204,12 +205,16 @@
 
 <div class="contenedor">
 
-    <div class="header">
+
+
+    <div class="header sigob-cabecera-sesion">
         <h1>Levantamiento de equipos</h1>
         <p>
             Registro técnico de activos de la unidad
         </p>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="card">
 

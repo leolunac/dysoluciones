@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -11,7 +12,11 @@
 </style>
 </head>
 <body><div class="wrap">
-<div class="hero"><div><h1>Tablero de lavados de tanques</h1><p>Programación, ejecución, histórico y cumplimiento.</p></div><div><a class="btn btn-light" href="{% url 'home' %}">Volver al panel</a></div></div>
+
+
+<div class="hero sigob-cabecera-sesion"><div><h1>Tablero de lavados de tanques</h1><p>Programación, ejecución, histórico y cumplimiento.</p></div><div><a class="btn btn-light" href="{% url 'home' %}">Volver al panel</a></div>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
 {% if messages %}<div class="messages">{% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
 

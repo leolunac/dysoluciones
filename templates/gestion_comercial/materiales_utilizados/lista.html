@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -35,13 +36,17 @@
 </head>
 <body>
 <div class="contenedor">
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
         <div>
             <h1>Materiales utilizados</h1>
             <p>Revisión comercial de consumos reportados por los técnicos.</p>
         </div>
         <a class="btn btn-blanco" href="{% url 'gestion_comercial:panel' %}">Volver al panel</a>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     {% if messages %}
     <div class="mensajes">

@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load l10n %}
 <!DOCTYPE html>
 <html lang="es">
@@ -185,7 +186,9 @@
 <body>
 <div class="contenedor">
 
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
         <h1>
             {% if cotizacion.numero_cotizacion %}
                 {{ cotizacion.numero_cotizacion }}
@@ -212,7 +215,9 @@
         <span class="estado">
             {{ cotizacion.get_estado_display }}
         </span>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <section class="commercial-card">
         <h2>Datos comerciales para el cliente</h2>

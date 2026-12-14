@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -143,13 +144,17 @@ input, select, textarea{
 
 <div class="container">
 
-    <div class="header">
+
+
+    <div class="header sigob-cabecera-sesion">
         <h1>📂 Expediente del Servicio</h1>
         <p>D&S Control Operativo | Sistema Integral de Gestión de Servicios 7x24</p>
         <div class="lema">
             “El sistema no existe para registrar servicios; existe para garantizar que ningún servicio pierda su seguimiento.”
         </div>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="grid">
 

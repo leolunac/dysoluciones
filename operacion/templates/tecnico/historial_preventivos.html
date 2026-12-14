@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 
@@ -172,7 +173,9 @@
 
 <div class="contenedor">
 
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
 
         <h1>Historial de mantenimientos preventivos</h1>
 
@@ -184,7 +187,9 @@
             {% endif %}
         </div>
 
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="tabla-contenedor">
 

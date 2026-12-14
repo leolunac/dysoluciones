@@ -1,5 +1,7 @@
-{% extends 'gestion_comercial/costeo_base.html' %}{% load l10n %}{% block content %}
-<header><div><h1>Liquidación #{{ liquidacion.pk }}</h1><p>{{ liquidacion.cliente.nombre }}</p><p>{{ costeo.servicio.numero_caso|default:costeo.informe_origen.numero_informe }} · <strong>{{ liquidacion.get_estado_display }}</strong></p></div><a class="btn" href="{% url 'gestion_comercial:listado_liquidaciones' %}">Ver todas</a></header>
+{% extends 'gestion_comercial/costeo_base.html' %}{% load identidad_sigob %}{% load l10n %}{% block content %}
+<header class="sigob-cabecera-sesion"><div><h1>Liquidación #{{ liquidacion.pk }}</h1><p>{{ liquidacion.cliente.nombre }}</p><p>{{ costeo.servicio.numero_caso|default:costeo.informe_origen.numero_informe }} · <strong>{{ liquidacion.get_estado_display }}</strong></p></div><a class="btn" href="{% url 'gestion_comercial:listado_liquidaciones' %}">Ver todas</a>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 {% if not origen_vigente %}<div role="alert" class="aviso alerta">El origen cambió o se enviaron nuevos informes. La liquidación conserva su información de preparación y no podrá aprobarse hasta revisar esta diferencia.</div>{% endif %}
 {% if liquidacion.observaciones_revision %}<div class="aviso alerta"><strong>Observación de coordinación:</strong> {{ liquidacion.observaciones_revision }}</div>{% endif %}
 <div class="grid"><div>

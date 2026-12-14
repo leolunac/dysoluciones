@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9,7 +10,11 @@
 </style>
 </head>
 <body><div class="contenedor">
-<div class="encabezado"><div><h1>Facturacion de contratos y pases</h1><p>Programacion mensual y registro de las facturas elaboradas en Siigo.</p></div><div><a class="btn btn-blanco" href="{% url 'gestion_comercial:lista_contratos_pases' %}">Contratos</a> <a class="btn btn-blanco" href="{% url 'gestion_comercial:panel' %}">Volver al panel</a></div></div>
+
+
+<div class="encabezado sigob-cabecera-sesion"><div><h1>Facturacion de contratos y pases</h1><p>Programacion mensual y registro de las facturas elaboradas en Siigo.</p></div><div><a class="btn btn-blanco" href="{% url 'gestion_comercial:lista_contratos_pases' %}">Contratos</a> <a class="btn btn-blanco" href="{% url 'gestion_comercial:panel' %}">Volver al panel</a></div>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 <div class="tarjetas">
 <div class="tarjeta"><span>PROGRAMADAS</span><strong>{{ indicadores.programadas }}</strong></div>
 <div class="tarjeta amarilla"><span>PENDIENTES</span><strong>{{ indicadores.pendientes }}</strong></div>

@@ -1,0 +1,40 @@
+{% if visible %}
+{% url 'logout' as url_cierre_sesion %}
+<style>
+.sigob-identidad{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;width:100%;min-width:0;margin:0 0 16px;padding:12px 16px;border:1px solid #d6e4ed;border-radius:12px;background:#fff;color:#173e57;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;text-align:left;box-shadow:0 2px 8px #12344d05}
+.sigob-identidad .sigob-identidad__persona{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 200px}
+.sigob-identidad .sigob-identidad__avatar{display:flex;flex:0 0 36px;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#e5f2f8;color:#0b547b;font-size:13px;font-weight:700}
+.sigob-identidad .sigob-identidad__texto{min-width:0;overflow-wrap:anywhere}
+.sigob-identidad .sigob-identidad__nombre{display:block;color:#123f5b;font-size:14px;font-weight:700;white-space:normal;line-height:1.35}
+.sigob-identidad .sigob-identidad__cuenta,.sigob-identidad .sigob-identidad__rol{display:block;color:#4d697b;font-size:12px;white-space:normal;line-height:1.4}
+.sigob-identidad form.sigob-identidad__salir{display:block;width:auto;min-width:0;max-width:100%;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.sigob-identidad button.sigob-identidad__boton{display:inline-block;width:auto;max-width:100%;margin:0;padding:8px 12px;border:1px solid #a9c9dc;border-radius:8px;background:#edf6fa;color:#134f72;font:600 12px/1.3 Arial,Helvetica,sans-serif;text-align:center;cursor:pointer;white-space:normal;box-shadow:none}
+.sigob-identidad button.sigob-identidad__boton:hover{background:#ddecf5}
+.sigob-identidad button.sigob-identidad__boton:focus-visible{outline:3px solid #1184b6;outline-offset:3px}
+.sigob-identidad.sigob-identidad--compacta{width:auto;flex:0 1 auto;margin:0;padding:9px 12px;box-shadow:none}
+@media(max-width:600px){.sigob-identidad{padding:10px 12px;gap:10px}.sigob-identidad.sigob-identidad--compacta{width:100%;flex-basis:100%}.sigob-identidad .sigob-identidad__persona{flex-basis:160px}}
+@media print{.sigob-identidad{display:none!important}}
+
+.sigob-cabecera-sesion{flex-wrap:wrap}
+.sigob-cabecera-sesion>.sigob-sesion-integrada{display:block;flex:1 0 100%;width:100%;min-width:0;max-width:100%;margin-top:12px;color:inherit}
+.sigob-cabecera-sesion .sigob-identidad.sigob-identidad--compacta{width:100%;min-width:0;margin:0;color:inherit;background:rgba(255,255,255,.09);border-color:#a8c8d477;box-shadow:none}
+.sigob-cabecera-sesion .sigob-identidad .sigob-identidad__nombre,.sigob-cabecera-sesion .sigob-identidad .sigob-identidad__cuenta,.sigob-cabecera-sesion .sigob-identidad .sigob-identidad__rol{color:inherit}
+.sigob-cabecera-sesion .sigob-identidad .sigob-identidad__avatar{color:inherit;background:#b3d7e533}
+.sigob-cabecera-sesion .sigob-identidad button.sigob-identidad__boton{background:#fff;color:#134f72;border-color:#d6e4ed}
+.sigob-cabecera-nueva{padding:20px;border-radius:14px;background:linear-gradient(115deg,#103e5d,#087d9f);color:#fff;margin-bottom:20px}
+@media print{.sigob-sesion-integrada{display:none!important}}
+</style>
+<div class="sigob-identidad{% if compacto %} sigob-identidad--compacta{% endif %}" role="region" aria-label="Usuario de la sesión">
+    <div class="sigob-identidad__persona">
+        <span class="sigob-identidad__avatar" aria-hidden="true">{{ iniciales }}</span>
+        <div class="sigob-identidad__texto">
+            <span class="sigob-identidad__nombre">{{ nombre }}</span>
+            <span class="sigob-identidad__cuenta">Cuenta: {{ cuenta }}</span>
+            <span class="sigob-identidad__rol">{{ rol }}</span>
+        </div>
+    </div>
+    <form class="sigob-identidad__salir" method="post" action="{{ url_cierre_sesion|default:'/logout/' }}">
+        {% csrf_token %}<button class="sigob-identidad__boton" type="submit">Cerrar sesión</button>
+    </form>
+</div>
+{% endif %}

@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -53,12 +54,16 @@ dialog h2{margin-top:0;color:#073b6f}
 </head>
 <body>
 <div class="container">
-<header class="header">
+
+
+<header class="header sigob-cabecera-sesion">
 <div>
 <h1>{{ titulo_pagina }}</h1>
 <p>Escriba o dicte la novedad, revise el texto y confirme antes de guardar.</p>
 </div>
 <a href="{% url 'lista_bitacora' %}" class="btn btn-light">Volver a la bitácora</a>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
 </header>
 
 {% if registro %}

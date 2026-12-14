@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -10,7 +11,11 @@
     </style>
 </head>
 <body><main class="contenedor">
-    <header class="cabecera"><img class="logo" src="{% static 'img/logo_dys.png' %}" alt="Logo D&S"><div><h1>Ajustar existencia</h1><p>SIGOB 7x24 · D&amp;S Soluciones en Bombeo S.A.S.</p></div></header>
+
+
+    <header class="cabecera sigob-cabecera-sesion"><img class="logo" src="{% static 'img/logo_dys.png' %}" alt="Logo D&S"><div><h1>Ajustar existencia</h1><p>SIGOB 7x24 · D&amp;S Soluciones en Bombeo S.A.S.</p></div>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
     <section class="tarjeta">
         <div class="producto"><strong>{{ existencia.producto.accesorio.codigo }} · {{ existencia.producto.accesorio.descripcion }}</strong><div>{{ existencia.ubicacion.nombre }} · {{ existencia.producto.unidad_medida }}</div><div class="saldo">Existencia registrada: {{ existencia.cantidad|floatformat:2 }}</div></div>
         <div class="advertencia"><strong>Importante:</strong> escriba la cantidad física total encontrada, no la diferencia. SIGOB calculará el ajuste y guardará quién lo realizó.</div>

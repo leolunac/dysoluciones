@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+{% load identidad_sigob %}
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -207,10 +208,14 @@
 
 <div class="contenedor">
 
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
         <h1>Nueva Liquidación</h1>
         <p>Registre la unidad y el trabajo realizado.</p>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="panel">
 

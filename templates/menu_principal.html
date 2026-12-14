@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load reporte_administraciones_tags %}
 {% acceso_reporte_administraciones request.user as acceso_reporte_administraciones %}
 {% load static roles_sigob %}
@@ -24,6 +25,7 @@
         }
 
         .topbar {
+            flex-wrap: wrap;
             background: #073b6f;
             color: white;
             padding: 18px 28px;
@@ -188,7 +190,7 @@
 
 <body>
 
-<header class="topbar">
+<header class="topbar sigob-cabecera-sesion">
 
     <div class="brand">
 
@@ -204,13 +206,7 @@
 
     </div>
 
-    <div class="user-box">
-        <strong>
-            {{ request.user.get_full_name|default:request.user.username }}
-        </strong>
-
-        <span>Usuario interno</span>
-    </div>
+    {% identidad_sesion_sigob compacto=True %}
 
 </header>
 
@@ -391,9 +387,7 @@
     </section>
 
     <div class="footer-actions">
-        <a href="{% url 'logout' %}" class="logout-btn">
-            Cerrar sesión
-        </a>
+
     </div>
 
 </main>

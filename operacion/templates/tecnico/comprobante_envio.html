@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,7 +9,9 @@
 body{margin:0;background:#eef5f9;font-family:Arial,sans-serif;color:#17324d}.wrap{max-width:760px;margin:35px auto;padding:18px}.card{background:#fff;border-radius:18px;padding:30px;box-shadow:0 12px 35px rgba(10,55,85,.12);border-top:7px solid #16865b}.ok{font-size:44px}.numero{font-size:30px;color:#064d73;margin:8px 0 22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.dato{background:#f5f8fa;border-radius:10px;padding:13px}.label{font-size:11px;text-transform:uppercase;color:#64748b;font-weight:700}.valor{margin-top:5px;font-weight:700}.nota{margin-top:20px;background:#e9f6ef;padding:14px;border-radius:10px}.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.btn{background:#075985;color:#fff;padding:11px 16px;border-radius:8px;text-decoration:none;font-weight:700}.btn.sec{background:#e5edf2;color:#17324d}@media(max-width:600px){.grid{grid-template-columns:1fr}.numero{font-size:24px}}
 </style>
 </head>
-<body><main class="wrap"><section class="card">
+<body><main class="wrap">
+
+<section class="card sigob-cabecera-sesion">
 <div class="ok">✓</div>
 <h1>Informe enviado correctamente</h1>
 <div class="numero">{{ actividad.numero_informe }}</div>
@@ -40,4 +43,6 @@ body{margin:0;background:#eef5f9;font-family:Arial,sans-serif;color:#17324d}.wra
 {% endif %}
 <a class="btn sec" href="{% url 'panel_tecnico' %}">Panel técnico</a>
 </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
 </section></main></body></html>

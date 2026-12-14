@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load reporte_administraciones_tags bienes_tags %}
 {% acceso_bienes_sigob request.user as acceso_bienes_inicio %}
 {% acceso_reporte_administraciones request.user as acceso_reporte_administraciones %}
@@ -457,11 +458,25 @@ body {font-size:16px;line-height:1.5}
     .kpi-label {font-size:.8rem}
     .kpi-value {font-size:1.6rem}
 }
+
+/* La sesión forma parte del encabezado, sin una franja exterior. */
+.hero{flex-wrap:wrap}
+.hero .brand{min-width:0;flex:1 1 380px}
+.hero .hero-sesion{display:flex;flex-direction:column;gap:12px;min-width:0;flex:1 1 320px;max-width:450px;position:relative;z-index:1}
+.hero .hero-sesion .hero-actions{max-width:none;margin-top:0}
+.hero .sigob-identidad.sigob-identidad--compacta{width:100%;margin:0;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.24);box-shadow:none}
+.hero .sigob-identidad .sigob-identidad__nombre{color:#fff}
+.hero .sigob-identidad .sigob-identidad__cuenta,.hero .sigob-identidad .sigob-identidad__rol{color:#dceef5}
+.hero .sigob-identidad .sigob-identidad__avatar{background:#ffffff22;color:#fff}
+.hero .sigob-identidad button.sigob-identidad__boton{background:#fff;color:#134f72;border-color:#fff}
+@media(max-width:1100px){.hero .hero-sesion{max-width:none;width:100%;flex:0 1 auto}}
+@media(max-width:600px){.hero .brand{flex:0 1 auto}.hero .hero-sesion .hero-actions{display:flex;flex-wrap:wrap}.hero .hero-sesion .hero-actions .btn{width:auto}}
     </style>
 </head>
 
 <body>
 <div class="page-shell">
+
 
     <header class="hero">
         <div class="brand">
@@ -474,14 +489,14 @@ body {font-size:16px;line-height:1.5}
             </div>
         </div>
 
-        <div class="hero-actions">
-<a class="btn btn-primary" href="#indicadores">Ver indicadores ↓</a>
-            <a class="btn btn-light" href="{% url 'centro_operaciones' %}">
-                Centro de Operaciones
-            </a>
-            <a class="btn btn-light" href="{% url 'logout' %}">
-                Cerrar sesión
-            </a>
+        <div class="hero-sesion">
+            {% identidad_sesion_sigob compacto=True %}
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#indicadores">Ver indicadores ↓</a>
+                <a class="btn btn-light" href="{% url 'centro_operaciones' %}">
+                    Centro de Operaciones
+                </a>
+            </div>
         </div>
     </header>
 

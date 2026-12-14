@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load reporte_administraciones_tags %}
 {% acceso_reporte_administraciones request.user as acceso_reporte_administraciones %}
 <!DOCTYPE html>
@@ -213,7 +214,7 @@
 
 <div class="contenedor">
 
-    <div class="encabezado">
+    <div class="encabezado sigob-cabecera-sesion">
         <div>
             <h1>SIGOB | Gestión Comercial</h1>
             <p>Control de liquidaciones, revisión, aprobación y facturación.</p>
@@ -221,9 +222,7 @@
 
         <div class="acciones">
 
-            <span class="usuario">
-                Usuario: {{ request.user.username }}
-            </span>
+            {% identidad_sesion_sigob compacto=True %}
 
             <a href="{% url 'gestion_comercial:listado_liquidaciones' %}"
                class="btn btn-blanco" title="Liquidaciones compartidas y costeo de servicios">
@@ -275,14 +274,7 @@
                 Inicio
             </a>
 
-            <form method="post"
-                  action="{% url 'logout' %}"
-                  style="margin:0;">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-blanco">
-                    Cerrar sesión
-                </button>
-            </form>
+
 
         </div>
     </div>

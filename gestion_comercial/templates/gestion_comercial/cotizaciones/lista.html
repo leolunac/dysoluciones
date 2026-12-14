@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -194,7 +195,9 @@
 
 <div class="container">
 
-    <header class="header">
+
+
+    <header class="header sigob-cabecera-sesion">
 
         <div>
             <h1>Cotizaciones</h1>
@@ -242,17 +245,12 @@
 >
     + Nueva cotización
 </a>
-<form method="post"
-      action="{% url 'logout' %}"
-      style="margin:0;">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-light">
-        Cerrar sesión
-    </button>
-</form>
+
         </div>
 
-    </header>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 
     <section class="card">
     <h3 style="margin-bottom:16px;">Historial de cotizaciones</h3>

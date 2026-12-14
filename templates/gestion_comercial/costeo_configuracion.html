@@ -1,5 +1,7 @@
-{% extends 'gestion_comercial/costeo_base.html' %}{% block content %}
-<header><div><h1>Tarifas y horarios</h1><p>Gerencia · Configuración por vigencia</p></div><a class="btn" href="{% url 'gestion_comercial:listado_liquidaciones' %}">Ver liquidaciones</a></header>
+{% extends 'gestion_comercial/costeo_base.html' %}{% load identidad_sigob %}{% block content %}
+<header class="sigob-cabecera-sesion"><div><h1>Tarifas y horarios</h1><p>Gerencia · Configuración por vigencia</p></div><a class="btn" href="{% url 'gestion_comercial:listado_liquidaciones' %}">Ver liquidaciones</a>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 <div class="aviso">Cada publicación crea una vigencia nueva. Las liquidaciones preparadas conservan sus tarifas y reglas originales.</div>
 <form method="post" class="panel">{% csrf_token %}{{ form.non_field_errors }}
 <p class="ayuda">Los valores iniciales provienen de la hoja CAPTURA. Revise todos los campos antes de publicar. El redondeo proporcional propuesto distribuye el tiempo total de cada técnico entre las franjas; puede elegir otra regla. Los festivos se definen aquí y no se deducen automáticamente.</p>

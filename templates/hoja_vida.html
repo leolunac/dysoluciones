@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 
 
 <!DOCTYPE html>
@@ -163,13 +164,17 @@ th{
 
 <div class="container">
 
-    <div class="header">
+
+
+    <div class="header sigob-cabecera-sesion">
         <img src="/static/img/logo_dys.png" class="logo">
         <div>
             <h1>D&S SOLUCIONES EN BOMBEO S.A.S.</h1>
             <p>Hoja de Vida Técnica del Cliente</p>
         </div>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="actions">
         <a class="btn" href="{% url 'hoja_vida_pdf' cliente.id %}">📄 Descargar Hoja de Vida</a>

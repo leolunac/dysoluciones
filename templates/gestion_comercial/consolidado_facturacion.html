@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -370,7 +371,9 @@
 
 <div class="contenedor">
 
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
 
         <div>
             <h1>Consolidado de Facturación</h1>
@@ -387,12 +390,7 @@
             >
                 ← Gestión Comercial
             </a>
-            <a
-    href="{% url 'logout' %}"
-    class="btn btn-blanco"
->
-    Cerrar sesión
-</a>
+
 
             <a
                 href="/"
@@ -403,7 +401,9 @@
 
         </div>
 
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="filtros">
 

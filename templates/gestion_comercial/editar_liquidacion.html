@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load l10n %}
 <!DOCTYPE html>
 <html lang="es">
@@ -373,6 +374,8 @@
 
 <div class="contenedor">
 
+
+
     {% if messages %}
         {% for message in messages %}
         <div class="{% if message.tags == 'error' %}errores{% else %}ayuda{% endif %}">
@@ -383,7 +386,7 @@
 
     <!-- CABECERA -->
 
-    <div class="encabezado">
+    <div class="encabezado sigob-cabecera-sesion">
 
         <h1>
             Liquidación #{{ liquidacion.id }}
@@ -403,7 +406,9 @@
             {{ liquidacion.get_estado_display }}
         </span>
 
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
 
     {% if liquidacion.estado == "DEVUELTA" and liquidacion.observaciones_revision %}

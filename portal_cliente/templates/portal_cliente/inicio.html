@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -326,7 +327,9 @@
 
 <div class="contenedor">
 
-    <header class="encabezado">
+
+
+    <header class="encabezado sigob-cabecera-sesion">
         <div class="marca">
             <img
                 src="/static/img/logo_dys.png"
@@ -348,11 +351,11 @@
                 👤 Mi perfil
             </a>
 
-            <a href="/logout/" class="boton boton-claro">
-                Cerrar sesión
-            </a>
+
         </div>
-    </header>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 
     <section class="resumen-unidad">
 

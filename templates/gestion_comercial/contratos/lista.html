@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -36,14 +37,18 @@
 </head>
 <body>
 <div class="contenedor">
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
         <div><h1>Contratos y pases</h1><p class="subtitulo">Control de unidades, valores y periodicidades de facturación.</p></div>
         <div class="acciones">
             <a class="btn btn-blanco" href="{% url 'gestion_comercial:nuevo_contrato_pase' %}">+ Nuevo contrato</a>
             <a class="btn btn-blanco" href="{% url 'gestion_comercial:panel' %}">Gestión comercial</a>
             <a class="btn btn-blanco" href="/">Inicio</a>
         </div>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="indicadores">
         <div class="indicador verde"><div class="titulo">Pases activos</div><div class="numero">{{ total_activos }}</div></div>

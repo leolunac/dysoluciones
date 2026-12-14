@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -318,7 +319,9 @@ body{
 
 <div class="container">
 
-    <div class="header">
+
+
+    <div class="header sigob-cabecera-sesion">
         <div class="logo-box">
             <img src="/static/img/logo_dys.png" alt="D&S">
             <div>
@@ -332,7 +335,9 @@ body{
             <a class="btn btn-light" href="/coordinador/">Escritorio coordinador</a>
             <a class="btn btn-light" href="/">Inicio</a>
         </div>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <form method="get" class="sector-toolbar" aria-label="Filtrar servicios por sector">
         {% include "sectores/filtro.html" %}

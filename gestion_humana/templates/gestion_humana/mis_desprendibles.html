@@ -1,4 +1,5 @@
-﻿<!doctype html>
+{% load identidad_sigob %}
+<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -105,14 +106,18 @@
 </head>
 <body>
 <main class="pagina">
-  <header class="encabezado">
+
+
+  <header class="encabezado sigob-cabecera-sesion">
     <div>
       <span class="etiqueta">SIGOB · Portal del técnico</span>
       <h1>Mis desprendibles de pago</h1>
       <p>Consulte y descargue sus comprobantes por período.</p>
     </div>
     <a class="volver" href="{% url 'panel_tecnico' %}">← Volver al panel</a>
-  </header>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 
   <section class="contenido">
     <h2>Historial de desprendibles</h2>

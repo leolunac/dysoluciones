@@ -1,3 +1,5 @@
-{% extends 'gestion_comercial/costeo_base.html' %}{% block content %}<header><div><h1>Preparar liquidación</h1><p>{{ informe.cliente.nombre }} · {{ informe.numero_informe }}</p></div><a href="{% url 'gestion_comercial:servicios_liquidar' %}">Volver a servicios</a></header>
+{% extends 'gestion_comercial/costeo_base.html' %}{% load identidad_sigob %}{% block content %}<header class="sigob-cabecera-sesion"><div><h1>Preparar liquidación</h1><p>{{ informe.cliente.nombre }} · {{ informe.numero_informe }}</p></div><a href="{% url 'gestion_comercial:servicios_liquidar' %}">Volver a servicios</a>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 <section class="panel"><h2>{{ informe.tecnico.nombre }} · {{ informe.fecha|date:'d/m/Y' }}</h2><p class="fuente">{{ informe.labor_realizada }}</p><p class="ayuda">Se incorporan los informes enviados del mismo caso y de esta unidad, sus consumos clasificados y el tiempo por técnico. No se modifica inventario ni se registra otra salida. Si no hay caso, se utiliza únicamente este informe.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn-primary">Preparar desde el servicio</button></form></section>
 <p><a href="{% url 'gestion_comercial:lista_materiales_utilizados' %}">Revisar materiales utilizados</a></p>{% endblock %}

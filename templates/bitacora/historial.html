@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -12,7 +13,11 @@
 </head>
 <body>
 <main class="container">
-<header class="header"><div><h1>Historial de la novedad</h1><p>Avances, comentarios y cambios registrados.</p></div><div class="actions"><a class="btn" href="{% url 'lista_bitacora' %}">Volver a la bitácora</a>{% if puede_gestionar_bitacora %}<a class="btn" href="{% url 'adjuntar_bitacora' registro.id %}">Adjuntar archivo</a><a class="btn" href="{% url 'editar_bitacora' registro.id %}">Editar datos</a>{% endif %}</div></header>
+
+
+<header class="header sigob-cabecera-sesion"><div><h1>Historial de la novedad</h1><p>Avances, comentarios y cambios registrados.</p></div><div class="actions"><a class="btn" href="{% url 'lista_bitacora' %}">Volver a la bitácora</a>{% if puede_gestionar_bitacora %}<a class="btn" href="{% url 'adjuntar_bitacora' registro.id %}">Adjuntar archivo</a><a class="btn" href="{% url 'editar_bitacora' registro.id %}">Editar datos</a>{% endif %}</div>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 <section class="card" aria-labelledby="titulo-novedad">
 <div class="title-row"><h2 id="titulo-novedad" class="history-title">{{ registro.titulo }}</h2><span class="badge {{ registro.estado }}">{{ registro.get_estado_display }}</span></div>
 <dl class="meta"><div><dt>Sector</dt><dd>{{ registro.sector.nombre|default:"Sin sector / por identificar" }}</dd></div><div><dt>Responsable</dt><dd>{{ registro.responsable|default:"Sin asignar" }}</dd></div><div><dt>Unidad / cliente</dt><dd>{{ registro.cliente|default:"Sin unidad" }}</dd></div><div><dt>Compromiso</dt><dd>{{ registro.fecha_compromiso|date:"d/m/Y H:i"|default:"Sin fecha" }}</dd></div><div><dt>Registrada</dt><dd>{{ registro.creado|date:"d/m/Y H:i" }}</dd></div><div><dt>Creada por</dt><dd>{{ registro.creado_por|default:"Sin dato" }}</dd></div><div><dt>Prioridad</dt><dd>{{ registro.get_prioridad_display }}</dd></div></dl>

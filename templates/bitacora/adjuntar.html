@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,7 +9,11 @@
 </style>
 </head>
 <body><main class="container">
-<header class="header"><div><h1>Adjuntar archivo</h1><p>Soportes de la novedad</p></div><a class="btn" href="{% url 'historial_bitacora' registro.pk %}">Volver al historial</a></header>
+
+
+<header class="header sigob-cabecera-sesion"><div><h1>Adjuntar archivo</h1><p>Soportes de la novedad</p></div><a class="btn" href="{% url 'historial_bitacora' registro.pk %}">Volver al historial</a>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 <section class="card"><h2>{{ registro.titulo }}</h2><p class="muted">Responsable: {{ registro.responsable|default:"Sin asignar" }} · {{ registro.get_estado_display }}</p><p class="notice">El archivo quedará en el historial con su usuario y fecha. Solo podrán descargarlo quienes tengan acceso a esta novedad.</p>
 {% if duplicado %}<div class="notice" role="status"><strong>Este archivo ya está adjunto a esta novedad.</strong><p>Se conservó el original; no se agregó una copia.</p><a class="btn" href="{% url 'descargar_adjunto_bitacora' duplicado.pk %}">Descargar {{ duplicado.nombre_original }}</a></div>{% endif %}
 <form method="post" enctype="multipart/form-data" id="form-adjunto">

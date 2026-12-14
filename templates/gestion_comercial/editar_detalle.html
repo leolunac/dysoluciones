@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load l10n %}
 
 <!DOCTYPE html>
@@ -236,7 +237,9 @@
 
 <div class="contenedor">
 
-    <div class="encabezado">
+
+
+    <div class="encabezado sigob-cabecera-sesion">
 
         <h1>Editar concepto</h1>
 
@@ -250,7 +253,9 @@
             {{ liquidacion.cliente.nombre }}
         </p>
 
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
     <div class="panel">
 

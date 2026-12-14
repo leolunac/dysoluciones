@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -315,7 +316,9 @@
 <div class="page-shell">
 
 
-    <header class="hero">
+
+
+    <header class="hero sigob-cabecera-sesion">
         <div class="tecnico-identidad">
             <div class="tecnico-avatar" aria-hidden="true">
                 <span>{{ tecnico.iniciales }}</span>
@@ -348,15 +351,13 @@
         Historial de preventivos
     </a>
 
-    <a
-        class="btn btn-light"
-        href="{% url 'logout' %}">
-        Cerrar sesión
-    </a>
+
 
 </div>
         
-    </header>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 
     {% if guardia_turno %}
     <section style="background:#eaf6fb;border:1px solid #a8d7e9;border-left:5px solid #1478ad;border-radius:16px;padding:18px;margin-bottom:18px;">

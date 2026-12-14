@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -63,7 +64,11 @@ input, select, textarea{
 
 <div class="container">
 
-<h1>📞 Nueva llamada / Nuevo servicio</h1>
+
+
+<header class="sigob-cabecera-sesion sigob-cabecera-nueva"><h1>📞 Nueva llamada / Nuevo servicio</h1>
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 
 <form method="post">
     {% csrf_token %}

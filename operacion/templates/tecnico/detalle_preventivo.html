@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -155,7 +156,9 @@ body{
 
 <div class="contenedor">
 
-    <div class="header">
+
+
+    <div class="header sigob-cabecera-sesion">
 
         <h1>Mantenimiento Preventivo Ejecutado</h1>
 
@@ -169,7 +172,9 @@ body{
             <strong>{{ programacion.tecnico.nombre }}</strong>
         </p>
 
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
 
     <!-- ================================================= -->

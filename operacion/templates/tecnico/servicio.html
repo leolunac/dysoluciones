@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -179,14 +180,18 @@
 
 <div class="container">
 
-    <div class="header">
+
+
+    <div class="header sigob-cabecera-sesion">
         <h1>Servicio Técnico</h1>
 
         <p>
             Técnico:
             <strong>{{ tecnico.nombre }}</strong>
         </p>
-    </div>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</div>
 
 
     <!-- DATOS DEL SERVICIO -->

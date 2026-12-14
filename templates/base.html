@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load reporte_administraciones_tags %}
 {% acceso_reporte_administraciones request.user as acceso_reporte_administraciones %}
 {% load roles_sigob bienes_tags %}
@@ -69,6 +70,8 @@ body{
 }
 
 .topbar{
+    flex-wrap:wrap;
+    gap:12px;
     background:white;
     padding:14px 18px;
     border-radius:10px;
@@ -268,7 +271,7 @@ body{
 {% if acceso_reporte_administraciones %}
 <a href="{% url 'reporte_administraciones_panel' %}">🏢 Administraciones y unidades</a>
 {% endif %}
-    <a href="/logout/">🚪 Cerrar sesión</a>
+
 
 </nav>
     </aside>
@@ -280,17 +283,7 @@ body{
                 <small>Gestión operativa 7x24</small>
             </div>
 
-            {% if not usuario_administracion and request.user.is_authenticated %}
-            {% with nombre_usuario=request.user.get_full_name|default:request.user.username %}
-            <div class="sigob-user" aria-label="Usuario de la sesión">
-                <span class="sigob-user__avatar" aria-hidden="true">{% if request.user.first_name or request.user.last_name %}{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}{% else %}{{ request.user.username|slice:":2"|upper }}{% endif %}</span>
-                <div class="sigob-user__text">
-                    <span class="sigob-user__name" title="{{ nombre_usuario }}">{{ nombre_usuario }}</span>
-                    <span class="sigob-user__role">{% if rol_menu == "ADMIN" %}Administrador{% elif rol_menu == "COORDINADOR" %}Coordinación{% elif rol_menu == "SUPERVISOR" %}Supervisión{% elif rol_menu == "GERENCIA" %}Gerencia{% elif rol_menu == "COMERCIAL" %}Gestión comercial{% elif rol_menu == "ADMINISTRATIVA" %}Administración{% elif rol_menu == "TECNICO" %}Técnico{% elif rol_menu == "CLIENTE" %}Cliente{% else %}Usuario SIGOB{% endif %}</span>
-                </div>
-            </div>
-            {% endwith %}
-            {% endif %}
+            {% identidad_sesion_sigob compacto=True %}
         </div>
 
         {% block content %}{% endblock %}

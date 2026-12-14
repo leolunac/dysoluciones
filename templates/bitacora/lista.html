@@ -1,3 +1,4 @@
+{% load identidad_sigob %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -302,7 +303,9 @@
 
 <div class="container">
 
-    <header class="header">
+
+
+    <header class="header sigob-cabecera-sesion">
         <div class="brand">
             <img src="{% static 'img/logo_dys.png' %}" alt="D&S">
 
@@ -327,7 +330,9 @@
                 Inicio
             </a>
         </div>
-    </header>
+
+<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
+</header>
 
     <section class="kpis">
         <div class="kpi-card blue">
