@@ -1,3 +1,4 @@
+from .archivo_remisiones import puede_archivar_remisiones, archivar_remision_prueba
 from .guardias import contexto_guardia_tecnico
 from .devoluciones_remisiones import devoluciones_pendientes_tecnico, puede_recibir_devolucion, procesar_recepcion_remision
 from .acceso_administraciones import asignaciones_administracion_vigentes
@@ -3488,58 +3489,61 @@ def editar_bitacora(request, bitacora_id):
 # =========================================
 
 @login_required
+@csrf_protect
+@require_http_methods(["GET", "POST"])
 def lista_remisiones(request):
+    administrador_pruebas = puede_archivar_remisiones(request.user)
+    if not puede_gestionar_remisiones(request.user) and not administrador_pruebas:
+        return HttpResponseForbidden("No está autorizado para administrar remisiones.")
 
-    if not puede_gestionar_remisiones(request.user):
-        return HttpResponseForbidden(
-            "No está autorizado para administrar remisiones."
-        )
+    error_archivo = ""
+    if request.method == "POST":
+        if not administrador_pruebas:
+            return HttpResponseForbidden("Solo Gerencia o el administrador puede archivar pruebas.")
+        if request.POST.get("accion") != "archivar_prueba":
+            return HttpResponse("Acción inválida.", status=400)
+        identificador = request.POST.get("remision_id", "")
+        if not identificador.isdecimal():
+            return HttpResponse("Remisión inválida.", status=400)
+        get_object_or_404(RemisionTecnico, pk=identificador)
+        try:
+            archivar_remision_prueba(
+                int(identificador), request.user,
+                request.POST.get("motivo", ""),
+                request.POST.get("confirmar_prueba") == "on",
+            )
+        except ValidationError as exc:
+            error_archivo = " ".join(exc.messages)
+        else:
+            return redirect("lista_remisiones")
 
+    filtro_registro = request.GET.get("registro", "activas")
+    if filtro_registro != "archivadas" or not administrador_pruebas:
+        filtro_registro = "activas"
     remisiones = (
         RemisionTecnico.objects
-        .select_related(
-            "tecnico",
-            "cliente",
-            "servicio",
-            "entregado_por",
-        )
+        .filter(archivada_prueba_en__isnull=(filtro_registro == "activas"))
+        .select_related("tecnico", "cliente", "servicio", "entregado_por", "archivada_prueba_por")
         .prefetch_related("detalles")
         .order_by("-fecha", "-id")
     )
-
     buscar = request.GET.get("buscar", "").strip()
     estado = request.GET.get("estado", "").strip()
-
     if buscar:
         remisiones = remisiones.filter(
             Q(numero_remision__icontains=buscar)
             | Q(tecnico__nombre__icontains=buscar)
             | Q(cliente__nombre__icontains=buscar)
         )
-
     if estado == "PENDIENTE":
-        remisiones = [
-            remision
-            for remision in remisiones
-            if not remision.esta_conciliada
-        ]
-
+        remisiones = [r for r in remisiones if not r.esta_conciliada]
     elif estado == "CONCILIADA":
-        remisiones = [
-            remision
-            for remision in remisiones
-            if remision.esta_conciliada
-        ]
-
-    return render(
-        request,
-        "remisiones/lista.html",
-        {
-            "remisiones": remisiones,
-            "buscar": buscar,
-            "filtro_estado": estado,
-        },
-    )
+        remisiones = [r for r in remisiones if r.esta_conciliada]
+    return render(request, "remisiones/lista.html", {
+        "remisiones": remisiones, "buscar": buscar, "filtro_estado": estado,
+        "filtro_registro": filtro_registro, "puede_archivar_pruebas": administrador_pruebas,
+        "error_archivo": error_archivo,
+    })
 
 
 @login_required
@@ -3594,9 +3598,11 @@ def nueva_remision(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def conciliar_remision(request, remision_id):
-    if not puede_gestionar_remisiones(request.user):
+    if not puede_gestionar_remisiones(request.user) and not puede_archivar_remisiones(request.user):
         return HttpResponseForbidden("No está autorizado para conciliar remisiones.")
     remision = get_object_or_404(RemisionTecnico.objects.select_related('tecnico', 'entregado_por'), pk=remision_id)
+    if request.method == "POST" and (remision.archivada_prueba_en or not puede_gestionar_remisiones(request.user)):
+        return HttpResponseForbidden("Esta remisión solo admite consulta para este usuario.")
     if request.method == "POST":
         remision, formset, guardado = procesar_recepcion_remision(remision.pk, request.user, request.POST)
         if guardado:
@@ -3604,7 +3610,7 @@ def conciliar_remision(request, remision_id):
     else:
         formset = DetalleConciliacionFormSet(instance=remision)
     from .devoluciones_remisiones import remision_cerrada
-    conciliada = remision_cerrada(remision)
+    conciliada = bool(remision.archivada_prueba_en) or remision_cerrada(remision)
     puede_recibir = puede_recibir_devolucion(request.user, remision) and not conciliada
     recepciones = remision.detalles.values_list('pk', flat=True)
     from .models import RecepcionDevolucionRemision

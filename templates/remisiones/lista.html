@@ -38,6 +38,12 @@
     </div>
 
 
+    {% if error_archivo %}
+    <p role="alert" style="padding:12px;background:#fff1f2;color:#991b1b;">{{ error_archivo }}</p>
+    {% endif %}
+    {% if filtro_registro == 'archivadas' %}
+    <p>Remisiones archivadas como prueba. Se conservan el historial y los movimientos de inventario.</p>
+    {% endif %}
     <!-- FILTROS -->
 
     <form method="get"
@@ -87,6 +93,12 @@
 
         </select>
 
+        {% if puede_archivar_pruebas %}
+        <select name="registro" aria-label="Registros">
+            <option value="activas" {% if filtro_registro == 'activas' %}selected{% endif %}>Remisiones activas</option>
+            <option value="archivadas" {% if filtro_registro == 'archivadas' %}selected{% endif %}>Pruebas archivadas</option>
+        </select>
+        {% endif %}
         <button type="submit"
                 style="
                     padding:10px 18px;
@@ -137,6 +149,11 @@
 
                     <td style="padding:12px;">
                         <strong>{{ remision.numero_remision }}</strong>
+                        {% if remision.archivada_prueba_en %}
+                        <p><strong>Archivada como prueba</strong><br>
+                        {{ remision.archivada_prueba_en|date:"d/m/Y H:i" }} · {{ remision.archivada_prueba_por }}<br>
+                        {{ remision.motivo_archivo_prueba }}</p>
+                        {% endif %}
                     </td>
 
                     <td style="padding:12px;">
@@ -203,13 +220,26 @@
                                text-decoration:none;
                                font-size:13px;
                            ">
-                            {% if remision.esta_conciliada %}
+                            {% if remision.archivada_prueba_en or remision.esta_conciliada %}
                                 Ver conciliación
                             {% else %}
                                 Conciliar
                             {% endif %}
                         </a>
-
+                        {% if puede_archivar_pruebas and not remision.archivada_prueba_en %}
+                        <details style="margin-top:12px;text-align:left;max-width:280px;">
+                            <summary>Archivar como prueba</summary>
+                            <form method="post" action="{% url 'lista_remisiones' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="accion" value="archivar_prueba">
+                                <input type="hidden" name="remision_id" value="{{ remision.pk }}">
+                                <p>Se ocultará del listado habitual. El inventario y el historial se conservan.</p>
+                                <label>Motivo <textarea name="motivo" required minlength="10" maxlength="1000" rows="3" style="width:100%;box-sizing:border-box;"></textarea></label>
+                                <p><label><input type="checkbox" name="confirmar_prueba" required> Confirmo que esta remisión es una prueba.</label></p>
+                                <button type="submit">Archivar prueba</button>
+                            </form>
+                        </details>
+                        {% endif %}
                     </td>
 
                 </tr>

@@ -1191,6 +1191,17 @@ class SecuenciaRemision(models.Model):
 
 class RemisionTecnico(models.Model):
 
+    archivada_prueba_en = models.DateTimeField(
+        null=True, blank=True, editable=False, db_index=True,
+        help_text="Fecha de archivo de esta remisión identificada como prueba.",
+    )
+    archivada_prueba_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, editable=False,
+        related_name="remisiones_prueba_archivadas",
+    )
+    motivo_archivo_prueba = models.TextField(blank=True, editable=False)
+
     ESTADO = [
         ("PENDIENTE", "Pendiente de conciliar"),
         ("CONCILIADA", "Conciliada"),
