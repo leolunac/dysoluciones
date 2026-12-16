@@ -321,17 +321,18 @@ def panel_tecnico(request):
 
     servicios = (
         Emergencia.objects
-        .filter(tecnico=tecnico, es_prueba=False)
+        .filter(Q(tecnico=tecnico) | Q(programacion_lavado__tecnicos_asignados=tecnico), es_prueba=False)
+        .distinct()
         .select_related("cliente")
         .order_by("-fecha_llamada")
     )
 
-    servicios_activos = servicios.filter(
+    servicios_activos = servicios.exclude(tipo_servicio="LAVADO").filter(
         estado__in=["PENDIENTE", "EN_PROCESO"]
     )
 
     servicios_realizados = (
-        servicios
+        servicios.exclude(tipo_servicio='LAVADO')
         .filter(estado__in=["ATENDIDA", "CERRADA"])
         .prefetch_related(
             Prefetch(
@@ -381,10 +382,15 @@ def panel_tecnico(request):
     )
 )
 
+    from .models import LavadoTanque
+    lavados_asignados = LavadoTanque.objects.filter(tecnicos_asignados=tecnico).filter(Q(ejecutado=False) | Q(informe_compartido__isnull=False)).select_related(
+        'cliente','informe_compartido').prefetch_related('tecnicos_asignados').order_by('-fecha_programada')
     devoluciones_pendientes = list(devoluciones_pendientes_tecnico(tecnico))
 
     context = {
         "tecnico": tecnico,
+        "lavados_asignados": lavados_asignados,
+        "hoy_lavados": hoy,
         "devoluciones_pendientes": devoluciones_pendientes,
         "servicios": servicios_activos[:20],
         "servicios_realizados": servicios_realizados,
@@ -427,6 +433,12 @@ def servicio_tecnico(request, servicio_id):
         ),
         id=servicio_id,
     )
+
+    if servicio.tipo_servicio == 'LAVADO':
+        from .models import LavadoTanque
+        lavado=LavadoTanque.objects.filter(servicio=servicio,tecnicos_asignados=tecnico).first()
+        if not lavado:return HttpResponseForbidden('El lavado debe estar programado y asignado a su usuario.')
+        return redirect('informe_lavado',lavado_id=lavado.pk)
 
     if servicio.tecnico_id != tecnico.id:
         return HttpResponseForbidden(
@@ -4149,6 +4161,9 @@ def accion_servicio(request, servicio_id, accion):
         id=servicio_id,
     )
 
+    if servicio.tipo_servicio == 'LAVADO':
+        return HttpResponseForbidden('El avance y la ejecución del lavado se registran desde su informe compartido programado.')
+
     # Seguridad:
     # el técnico solo puede actuar sobre servicios asignados a él.
     if not usuario_puede_gestionar_servicio(
@@ -5073,6 +5088,14 @@ def _usos_accesorios_solicitados(request, form):
 @login_required
 @transaction.atomic
 def nueva_actividad(request):
+    # Los lavados solo se reportan desde su programación y el informe compartido.
+    servicio_lavado_id=request.GET.get('servicio') or request.POST.get('servicio')
+    if request.POST.get('tipo_actividad') == 'LAVADO' or (
+        str(servicio_lavado_id or '').isdigit() and Emergencia.objects.filter(
+            pk=servicio_lavado_id,tipo_servicio='LAVADO').exists()
+    ):
+        return HttpResponseForbidden('Reporte el lavado desde su programación, en el formulario compartido del Panel Técnico.')
+
 
     # Técnico asociado al usuario conectado, si existe.
     tecnico_usuario = Tecnico.objects.filter(

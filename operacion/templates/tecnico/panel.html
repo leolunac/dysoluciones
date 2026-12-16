@@ -437,7 +437,16 @@
         </a>
     </nav>
 
-    <h2 class="section-title" id="servicios-correctivos-lavados">Mis correctivos y lavados asignados</h2>
+    <h2 class="section-title" id="servicios-correctivos-lavados">Mis lavados programados</h2>
+    <section class="services">
+    {% for lavado in lavados_asignados %}<article class="service-card">
+    <h3>{{ lavado.cliente.nombre }}</h3><p>{{ lavado.fecha_vigente|date:'d/m/Y' }}</p>
+    <p>Responsable: {{ lavado.servicio.tecnico.nombre }}</p><p>Equipo: {% for t in lavado.tecnicos_asignados.all %}{{ t.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    <p>{{ lavado.informe_compartido.get_estado_display|default:'Programado' }}</p>
+    {% if lavado.fecha_vigente <= hoy_lavados %}<a class="btn" href="{% url 'informe_lavado' lavado.pk %}">Abrir informe de lavado</a>{% else %}<p>Disponible a partir de la fecha programada.</p>{% endif %}
+    </article>{% empty %}<p>No tiene lavados programados asignados.</p>{% endfor %}</section>
+
+    <h2 class="section-title">Mis correctivos asignados</h2>
 
     <section class="services">
 

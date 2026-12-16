@@ -1040,48 +1040,21 @@ class FlujoInformesTecnicosTests(TestCase):
         self.assertContains(respuesta, "mayor que cero")
         self.assertFalse(ActividadTecnico.objects.filter(servicio=servicio).exists())
 
-    def test_lavado_no_exige_accesorios_y_genera_comprobante_propio(self):
+    def test_lavado_solo_se_reporta_desde_programacion_compartida(self):
         servicio = Emergencia.objects.create(
-            cliente=self.cliente,
-            sector=self.sector,
-            tecnico=self.tecnico,
-            descripcion_falla="Lavado programado de tanques",
-            tipo_servicio="LAVADO",
+            cliente=self.cliente, sector=self.sector, tecnico=self.tecnico,
+            descripcion_falla="Lavado de tanques", tipo_servicio="LAVADO",
         )
         self.client.force_login(self.usuario_tecnico)
-
-        formulario = self.client.get(
-            reverse("nueva_actividad") + f"?servicio={servicio.pk}"
-        )
-        self.assertEqual(formulario.status_code, 200)
-        self.assertEqual(
-            formulario.context["form"].initial["tipo_actividad"],
-            "LAVADO",
-        )
-        self.assertContains(formulario, "Normalmente no utiliza accesorios")
-
-        respuesta = self.client.post(
-            reverse("nueva_actividad") + f"?servicio={servicio.pk}",
-            {
-                "servicio": str(servicio.pk),
-                "tipo_actividad": "LAVADO",
-                "fecha": date.today().isoformat(),
-                "hora_llegada": "08:00",
-                "hora_salida": "10:00",
-                "diagnostico": "Tanques programados para lavado",
-                "labor_realizada": "Se realizó el lavado de los tanques.",
-                "resultado": "OPERATIVO",
-            },
-        )
-
-        actividad = ActividadTecnico.objects.get(servicio=servicio)
-        self.assertRedirects(
-            respuesta,
-            reverse("comprobante_actividad", args=[actividad.pk]),
-        )
-        self.assertEqual(actividad.tipo_actividad, "LAVADO")
-        self.assertTrue(actividad.numero_informe.startswith("LAV-"))
-        self.assertEqual(actividad.accesorios_utilizados.count(), 0)
+        url = reverse("nueva_actividad") + f"?servicio={servicio.pk}"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        respuesta = self.client.post(url, {
+            "servicio": str(servicio.pk), "tipo_actividad": "LAVADO",
+            "fecha": date.today().isoformat(), "hora_llegada": "08:00",
+            "hora_salida": "10:00", "labor_realizada": "Lavado",
+        })
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(ActividadTecnico.objects.filter(servicio=servicio).exists())
 
     def test_panel_tecnico_muestra_dos_accesos_principales(self):
         self.client.force_login(self.usuario_tecnico)

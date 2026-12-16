@@ -590,6 +590,10 @@ from dateutil.relativedelta import relativedelta  # pip install python-dateutil
 
 class LavadoTanque(models.Model):
     cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE)
+    tecnicos_asignados = models.ManyToManyField(
+        'Tecnico', blank=True, related_name='lavados_asignados',
+        help_text='Equipo autorizado para reportar este lavado programado.',
+    )
     fecha_programada = models.DateField()
 
     ejecutado = models.BooleanField(default=False)
@@ -2339,3 +2343,5 @@ class TurnoGuardia(models.Model):
 
 # Retiros de accesorios realizados directamente durante la guardia.
 from .modelos_retiros_guardia import RetiroAccesoriosGuardia, DetalleRetiroGuardia
+
+from .modelos_informe_lavado import InformeLavado, TanqueInformeLavado, FotoInformeLavado, JornadaLavado, EventoLavado

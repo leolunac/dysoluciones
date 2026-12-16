@@ -1,3 +1,4 @@
+from .views_informe_lavado import informe_lavado, foto_lavado, pdf_lavado
 from . import views_retiros_guardia
 from .views_guardias import gestionar_guardias, finalizar_guardia, recepcion_guardia
 from .views_foto_perfil import mi_foto_tecnico
@@ -61,6 +62,9 @@ from .views import (
 
 
 urlpatterns = [
+    path('lavados/<int:lavado_id>/informe/', informe_lavado, name='informe_lavado'),
+    path('lavados/fotos/<int:foto_id>/', foto_lavado, name='foto_lavado'),
+    path('lavados/<int:lavado_id>/pdf/', pdf_lavado, name='pdf_lavado'),
     path("remisiones/retiros-guardia/", views_retiros_guardia.lista_retiros_guardia, name="lista_retiros_guardia"),
     path("tecnico/retiro-guardia/nuevo/", views_retiros_guardia.nuevo_retiro_guardia, name="nuevo_retiro_guardia"),
     path("remisiones/retiros-guardia/<int:retiro_id>/", views_retiros_guardia.detalle_retiro_guardia, name="detalle_retiro_guardia"),

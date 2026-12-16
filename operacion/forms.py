@@ -799,7 +799,7 @@ class ActividadTecnicoForm(forms.ModelForm):
         self.fields["tipo_actividad"].choices = [
             opcion
             for opcion in self.fields["tipo_actividad"].choices
-            if opcion[0] != "PREVENTIVO"
+            if opcion[0] not in {"PREVENTIVO", "LAVADO"}
         ]
 
         self.fields["servicio"].required = False
