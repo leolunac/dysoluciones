@@ -65,6 +65,12 @@ def validar_version(informe, valor):
         raise ValidationError('Otra persona actualizó el informe. Recargue la página antes de continuar.')
 
 
+def tipo_agua_validado(valor):
+    if valor and valor not in dict(TanqueInformeLavado.TIPOS_AGUA):
+        raise ValidationError('Tipo de agua inválido. Seleccione agua tratada, agua lluvia o agua potable.')
+    return valor
+
+
 def imagen_segura(archivo):
     if not archivo or archivo.size > 12 * 1024 * 1024:
         raise ValidationError('Seleccione una imagen de hasta 12 MB.')
@@ -87,6 +93,25 @@ def operar(informe_id,user,version,accion,datos,archivos=None):
     informe.programacion=p
     if not autoriza(user,p): raise PermissionDenied('No tiene acceso a este lavado.')
     validar_version(informe,version)
+    if accion=='completar_tipo_agua':
+        if not gestor(user):raise PermissionDenied('Solo Coordinación o Supervisión puede revisar esta actualización.')
+        if informe.estado!='APROBADO':raise ValidationError('Complete el tipo de agua en los datos del tanque antes de enviar.')
+        tanque=informe.tanques.filter(pk=datos.get('tanque_id') if str(datos.get('tanque_id','')).isdigit() else 0).first()
+        tipo=datos.get('tipo_agua','')
+        if not tanque or tanque.tipo_agua or tipo not in dict(TanqueInformeLavado.TIPOS_AGUA):
+            raise ValidationError('Seleccione un tipo válido para un tanque que aún no lo tenga registrado.')
+        if datos.get('confirmar_revision')!='on':raise ValidationError('Confirme la revisión de esta actualización.')
+        anterior=informe.pdf.name
+        aprobacion_anterior={'usuario':informe.aprobado_por_id,'fecha':str(informe.aprobado_en)}
+        tanque.tipo_agua=tipo;tanque.save(update_fields=['tipo_agua'])
+        informe.aprobado_por=user;informe.aprobado_en=timezone.now()
+        from .pdf_informe_lavado import construir_pdf
+        try:pdf=construir_pdf(informe)
+        except OSError as exc:raise ValidationError('No se pudo leer una fotografía del informe.') from exc
+        informe.pdf.save('informe.pdf',ContentFile(pdf),save=False)
+        informe.version+=1;informe.save(update_fields=['pdf','version','actualizado_en','aprobado_por','aprobado_en'])
+        registrar(p,user,'COMPLETAR_TIPO_AGUA',tanque=tanque.pk,tipo_agua=tipo,aprobacion_anterior=aprobacion_anterior,archivo_anterior=anterior,archivo_nuevo=informe.pdf.name)
+        return informe
     if accion=='actualizar_pdf':
         if not gestor(user):raise PermissionDenied('Solo Coordinación o Supervisión pueden actualizar la presentación del PDF.')
         if informe.estado!='APROBADO':raise ValidationError('Primero debe aprobarse el informe.')
@@ -134,12 +159,13 @@ def operar(informe_id,user,version,accion,datos,archivos=None):
             if informe.tanques.filter(torre=torre,tanque=tanque).exists():
                 raise ValidationError('Este tanque ya está registrado en esa ubicación.')
             TanqueInformeLavado.objects.create(informe=informe,torre=torre,tanque=tanque,
-                capacidad=datos.get('capacidad','').strip()[:100],estado_inicial=datos.get('estado_inicial','').strip()[:5000],
+                tipo_agua=tipo_agua_validado(datos.get('tipo_agua','')),capacidad=datos.get('capacidad','').strip()[:100],estado_inicial=datos.get('estado_inicial','').strip()[:5000],
                 trabajo_realizado=datos.get('trabajo_realizado','').strip()[:5000],estado_final=datos.get('estado_final','').strip()[:5000],
                 orden=informe.tanques.count()+1)
         elif accion=='editar_tanque':
             t=informe.tanques.filter(pk=datos.get('tanque_id') if str(datos.get('tanque_id','')).isdigit() else 0).first()
             if not t: raise ValidationError('Tanque inválido.')
+            t.tipo_agua=tipo_agua_validado(datos.get('tipo_agua',''))
             for campo in ['capacidad','estado_inicial','trabajo_realizado','estado_final']:
                 setattr(t,campo,datos.get(campo,'').strip()[:100 if campo=='capacidad' else 5000])
             t.save()
@@ -190,6 +216,7 @@ def operar(informe_id,user,version,accion,datos,archivos=None):
             tanques=list(informe.tanques.all())
             if not tanques: raise ValidationError('Registre los tanques intervenidos.')
             for t in tanques:
+                if t.tipo_agua not in dict(TanqueInformeLavado.TIPOS_AGUA):raise ValidationError(f'Indique el tipo de agua almacenada en {t.torre} · {t.tanque}.')
                 if not t.trabajo_realizado.strip() or not t.estado_final.strip():
                     raise ValidationError(f'Complete trabajo realizado y estado final de {t.torre} · {t.tanque}.')
                 etapas=set(t.fotos.filter(activa=True).values_list('etapa',flat=True))

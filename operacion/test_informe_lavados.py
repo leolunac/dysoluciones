@@ -60,7 +60,7 @@ class InformeLavadosTests(TestCase):
 
     def preparar(self):
         self.op('guardar',{'contacto':'Administración','ubicacion':'Medellín','procedimiento':'Trabajo de lavado realmente realizado.','observaciones':'Sin otras observaciones.'})
-        self.op('tanque',{'torre':'Torre 1','tanque':'Tanque A','estado_inicial':'Sedimentos','trabajo_realizado':'Limpieza y desinfección registrada.','estado_final':'Intervención terminada.'})
+        self.op('tanque',{'tipo_agua':'POTABLE','torre':'Torre 1','tanque':'Tanque A','estado_inicial':'Sedimentos','trabajo_realizado':'Limpieza y desinfección registrada.','estado_final':'Intervención terminada.'})
         self.tanque=self.i.tanques.get()
         for etapa in ['ANTES','DURANTE','DESPUES']:self.foto(etapa)
         for t in [self.t1,self.t2]:self.op('jornada',{'tecnico':t.pk,'fecha':str(self.hoy),'llegada':'08:00','salida':'10:00'},user=self.coord)
@@ -143,7 +143,7 @@ class InformeLavadosTests(TestCase):
 
     def test_envio_exige_tres_etapas_por_cada_tanque(self):
         self.preparar()
-        self.op('tanque',{'torre':'Torre 2','tanque':'Tanque B','trabajo_realizado':'Limpieza','estado_final':'Terminado'})
+        self.op('tanque',{'tipo_agua':'LLUVIA','torre':'Torre 2','tanque':'Tanque B','trabajo_realizado':'Limpieza','estado_final':'Terminado'})
         with self.assertRaises(ValidationError):self.op('enviar')
         self.assertEqual(ActividadTecnico.objects.count(),0)
 
@@ -324,3 +324,36 @@ class InformeLavadosTests(TestCase):
 
     def test_no_actualiza_presentacion_sin_aprobar(self):
         with self.assertRaises(ValidationError):self.op('actualizar_pdf',user=self.coord)
+
+    def test_tipo_de_agua_se_guarda_por_tanque(self):
+        for tipo in ['TRATADA','LLUVIA','POTABLE']:
+            self.op('tanque',{'torre':'Zona','tanque':tipo,'tipo_agua':tipo})
+            self.assertEqual(self.i.tanques.get(tanque=tipo).tipo_agua,tipo)
+
+    def test_tipo_de_agua_invalido_no_se_guarda(self):
+        with self.assertRaises(ValidationError):self.op('tanque',{'torre':'Zona','tanque':'A','tipo_agua':'OTRA'})
+        self.assertEqual(self.i.tanques.count(),0)
+
+    def test_envio_exige_tipo_de_agua(self):
+        self.preparar();self.tanque.tipo_agua='';self.tanque.save(update_fields=['tipo_agua'])
+        with self.assertRaisesMessage(ValidationError,'tipo de agua'):self.op('enviar')
+
+    def test_pdf_muestra_tipo_y_no_supone_potabilidad(self):
+        from reportlab.platypus import Paragraph
+        self.preparar();self.tanque.tipo_agua='LLUVIA';self.tanque.save(update_fields=['tipo_agua'])
+        self.op('enviar')
+        with patch('operacion.pdf_informe_lavado.Paragraph',wraps=Paragraph) as textos:self.op('aprobar',user=self.coord)
+        contenido=' '.join(str(c.args[0]) for c in textos.call_args_list)
+        self.assertIn('Agua lluvia',contenido);self.assertNotIn('almacenamiento de agua potable',contenido)
+
+    def test_completar_tipo_historico_requiere_confirmacion_y_revisor(self):
+        self.preparar();self.op('enviar');self.op('aprobar',user=self.coord)
+        self.tanque.tipo_agua='';self.tanque.save(update_fields=['tipo_agua'])
+        d={'tanque_id':self.tanque.pk,'tipo_agua':'TRATADA','confirmar_revision':'on'}
+        with self.assertRaises(PermissionDenied):self.op('completar_tipo_agua',d,user=self.u1)
+        with self.assertRaises(ValidationError):self.op('completar_tipo_agua',dict(d,confirmar_revision=''),user=self.coord)
+        self.op('completar_tipo_agua',d,user=self.supervisor)
+        self.tanque.refresh_from_db();self.i.refresh_from_db()
+        self.assertEqual(self.tanque.tipo_agua,'TRATADA');self.assertEqual(self.i.estado,'APROBADO')
+        self.assertEqual(self.i.aprobado_por_id,self.supervisor.pk)
+        self.assertTrue(self.p.historial_lavado.filter(accion='COMPLETAR_TIPO_AGUA').exists())

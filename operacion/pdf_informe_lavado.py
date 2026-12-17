@@ -54,7 +54,7 @@ def construir_pdf(informe):
     def dato(etiqueta,valor):return [texto(etiqueta,'EtiquetaLavado'),texto(valor)]
     story=[texto('01  INFORMACIÓN DEL SERVICIO','SeccionLavado')]
     tarjeta=Table([[texto(p.cliente.nombre,'ClienteLavado')],
-        [texto('Limpieza y desinfección de tanques de almacenamiento de agua potable.')]],colWidths=[ancho])
+        [texto('Limpieza y desinfección de tanques de almacenamiento de agua.')]],colWidths=[ancho])
     tarjeta.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),PALE),('BOX',(0,0),(-1,-1),.6,LINE),
         ('LEFTPADDING',(0,0),(-1,-1),12),('RIGHTPADDING',(0,0),(-1,-1),12),
         ('TOPPADDING',(0,0),(-1,0),12),('BOTTOMPADDING',(0,-1),(-1,-1),10)]))
@@ -71,7 +71,7 @@ def construir_pdf(informe):
     if tanques:story.append(texto('04  TANQUES INTERVENIDOS','SeccionLavado'))
     for tanque in tanques:
         story.extend([texto(f'{tanque.torre} · {tanque.tanque}','ClienteLavado'),Spacer(1,2*mm)])
-        for titulo,valor in [('Capacidad',tanque.capacidad),('Estado inicial',tanque.estado_inicial),('Trabajo realizado',tanque.trabajo_realizado),('Estado final',tanque.estado_final)]:
+        for titulo,valor in [('Tipo de agua almacenada',tanque.get_tipo_agua_display() if tanque.tipo_agua else 'No registrado'),('Capacidad',tanque.capacidad),('Estado inicial',tanque.estado_inicial),('Trabajo realizado',tanque.trabajo_realizado),('Estado final',tanque.estado_final)]:
             if valor:
                 story.append(Paragraph('<b>'+escape(titulo)+':</b> '+escape(str(valor)).replace('\n','<br/>'),estilos['CeldaLavado']))
         story.append(Spacer(1,3*mm))

@@ -38,6 +38,8 @@ class InformeLavado(models.Model):
 
 
 class TanqueInformeLavado(models.Model):
+    TIPOS_AGUA = [('TRATADA','Agua tratada'),('LLUVIA','Agua lluvia'),('POTABLE','Agua potable')]
+    tipo_agua = models.CharField(max_length=10,choices=TIPOS_AGUA,blank=True,default='')
     informe = models.ForeignKey(InformeLavado,on_delete=models.PROTECT,related_name='tanques')
     torre = models.CharField(max_length=100,help_text='Ejemplo: Torre 1, zona común o unidad sin torres.')
     tanque = models.CharField(max_length=150)
