@@ -46,7 +46,6 @@ class DesprendiblesTests(TestCase):
         response = self.client.get(descarga)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(b''.join(response.streaming_content).startswith(b'%PDF-'))
-        response.close()
         self.client.force_login(self.otro)
         self.assertEqual(self.client.get(descarga).status_code, 404)
         self.client.force_login(self.gerente)
@@ -80,7 +79,7 @@ class DesprendiblesTests(TestCase):
         respuesta = self.client.get(url + '?ver=1')
         self.assertEqual(respuesta.status_code, 200)
         self.assertTrue(respuesta['Content-Disposition'].startswith('inline'))
-        respuesta.close()
+        self.assertTrue(b''.join(respuesta.streaming_content).startswith(b'%PDF-'))
 
         self.client.force_login(self.otro)
         self.assertEqual(self.client.get(url + '?ver=1').status_code, 404)

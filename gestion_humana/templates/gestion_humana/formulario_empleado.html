@@ -1,15 +1,83 @@
 {% extends "gestion_humana/base.html" %}
 
 {% block gestion_humana_content %}
+<style>
+.gh-resumen-errores{background:#fff1f1;border:2px solid #b42318;border-radius:10px;color:#7a1d15;padding:16px;margin-bottom:18px;scroll-margin-top:20px}.gh-resumen-errores[hidden]{display:none}.gh-resumen-errores h2{font-size:18px;margin:0 0 7px}.gh-resumen-errores p{margin:5px 0}.gh-resumen-errores ul{margin-bottom:0;padding-left:22px}.gh-resumen-errores a{color:#7a1d15;text-decoration:underline}.gh-field.con-error input,.gh-field.con-error select,.gh-field.con-error textarea{border:2px solid #b42318}.gh-estado-guardado{background:#e9f3fc;color:#073b6f;padding:12px;border-radius:8px}.gh-resumen-errores:focus{outline:3px solid #c73e31;outline-offset:3px}
+</style>
 <section class="gh-hero"><div><h1>{% if empleado %}Editar empleado{% else %}Nuevo empleado{% endif %}</h1><p>La información y los archivos de esta ficha son privados.</p></div><a class="gh-btn secondary" href="{% if empleado %}{% url 'gestion_humana:detalle' empleado.id %}{% else %}{% url 'gestion_humana:panel' %}{% endif %}">Volver</a></section>
-<form method="post" enctype="multipart/form-data" class="gh-card">
+<form id="gh-form-empleado" method="post" enctype="multipart/form-data" class="gh-card">
   {% csrf_token %}
-  {% if form.non_field_errors %}<div class="gh-errors">{{ form.non_field_errors }}</div>{% endif %}
+  <section id="gh-resumen-errores" class="gh-resumen-errores" role="alert" tabindex="-1" {% if not form.errors %}hidden{% endif %}>
+    <h2>No se guardó la información del empleado</h2>
+    <p>Revise los siguientes campos. Puede pulsar el nombre para ir al campo correspondiente.</p>
+    <ul id="gh-lista-errores">
+      {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+      {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}</a>: {{ error }}</li>{% endfor %}{% endfor %}
+    </ul>
+  </section>
+  <p class="gh-muted">Los campos marcados con * son obligatorios.</p>
   <div class="gh-form-grid">
-  {% for field in form %}<div class="gh-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.help_text %}<div class="gh-muted">{{ field.help_text }}</div>{% endif %}{% if field.errors %}<div class="gh-errors">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+  {% for field in form %}<div class="gh-field {% if field.errors %}con-error{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.help_text %}<div class="gh-muted">{{ field.help_text }}</div>{% endif %}{% if field.errors %}<div class="gh-errors">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
   </div>
   <p class="gh-muted">Si selecciona Técnico, debe vincular el perfil que ya existe en el módulo operativo. Esta ficha no crea un técnico nuevo.</p>
   {% if empleado and empleado.foto %}<p class="gh-muted">La fotografía actual se conservará. Seleccione otro archivo únicamente si desea reemplazarla.</p>{% endif %}
-  <div style="margin-top:18px"><button class="gh-btn success" type="submit">Guardar empleado</button></div>
+  {% if form.errors %}<p class="gh-muted">Si había seleccionado una fotografía nueva, vuelva a elegir el archivo antes de guardar.</p>{% endif %}
+  <p id="gh-estado-guardado" class="gh-estado-guardado" role="status" aria-live="polite" hidden>Guardando información del empleado…</p>
+  <div style="margin-top:18px"><button id="gh-guardar-empleado" class="gh-btn success" type="submit">Guardar empleado</button></div>
 </form>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('gh-form-empleado');
+    const resumen = document.getElementById('gh-resumen-errores');
+    const lista = document.getElementById('gh-lista-errores');
+    const boton = document.getElementById('gh-guardar-empleado');
+    const estado = document.getElementById('gh-estado-guardado');
+    if (!form || !resumen || !lista || !boton || !estado) return;
+    let pendiente;
+    function mostrarResumen() {
+        resumen.hidden = false;
+        resumen.focus();
+        resumen.scrollIntoView({block: 'start', behavior: 'auto'});
+    }
+    if (!resumen.hidden) mostrarResumen();
+    form.addEventListener('invalid', function (evento) {
+        evento.preventDefault();
+        clearTimeout(pendiente);
+        pendiente = setTimeout(function () {
+            lista.replaceChildren();
+            for (const campo of form.querySelectorAll('input:invalid,select:invalid,textarea:invalid')) {
+                const contenedor = campo.closest('.gh-field');
+                const etiqueta = contenedor ? contenedor.querySelector('label') : null;
+                const nombre = etiqueta ? etiqueta.textContent.replace(/\s*\*\s*$/, '').trim() : campo.name;
+                const item = document.createElement('li');
+                const enlace = document.createElement('a');
+                enlace.href = '#' + campo.id;
+                enlace.textContent = nombre;
+                item.appendChild(enlace);
+                item.appendChild(document.createTextNode(': ' + campo.validationMessage));
+                lista.appendChild(item);
+            }
+            estado.hidden = true;
+            mostrarResumen();
+        }, 0);
+    }, true);
+    resumen.addEventListener('click', function (evento) {
+        const enlace = evento.target.closest('a');
+        if (!enlace || !resumen.contains(enlace)) return;
+        const campo = document.getElementById(enlace.getAttribute('href').slice(1));
+        if (campo) { evento.preventDefault(); campo.focus(); }
+    });
+    form.addEventListener('submit', function () {
+        resumen.hidden = true;
+        estado.hidden = false;
+        boton.disabled = true;
+        boton.textContent = 'Guardando…';
+    });
+    window.addEventListener('pageshow', function () {
+        boton.disabled = false;
+        boton.textContent = 'Guardar empleado';
+        estado.hidden = true;
+    });
+});
+</script>
 {% endblock %}

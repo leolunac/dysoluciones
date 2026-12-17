@@ -116,6 +116,7 @@ def panel(request):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def crear_empleado(request):
     exigir_gestion_humana(request.user)
     inicial = None
@@ -136,7 +137,7 @@ def crear_empleado(request):
                 "cargo": "Técnico",
                 "area": "Operaciones",
             }
-    form = EmpleadoForm(request.POST or None, request.FILES or None, initial=inicial)
+    form = EmpleadoForm(request.POST if request.method == "POST" else None, request.FILES or None, initial=inicial)
     if request.method == "POST" and form.is_valid():
         empleado = form.save(commit=False)
         empleado.creado_por = request.user
@@ -150,10 +151,11 @@ def crear_empleado(request):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def editar_empleado(request, empleado_id):
     exigir_gestion_humana(request.user)
     empleado = get_object_or_404(Empleado, pk=empleado_id)
-    form = EmpleadoForm(request.POST or None, request.FILES or None, instance=empleado)
+    form = EmpleadoForm(request.POST if request.method == "POST" else None, request.FILES or None, instance=empleado)
     if request.method == "POST" and form.is_valid():
         empleado = form.save(commit=False)
         empleado.actualizado_por = request.user

@@ -113,7 +113,7 @@ class Empleado(models.Model):
             raise ValidationError(
                 {"tecnico": "Un empleado administrativo no debe tener perfil técnico."}
             )
-        if self.fecha_retiro and self.fecha_retiro < self.fecha_ingreso:
+        if self.fecha_retiro and self.fecha_ingreso and self.fecha_retiro < self.fecha_ingreso:
             raise ValidationError({"fecha_retiro": "No puede ser anterior al ingreso."})
 
     def __str__(self):
