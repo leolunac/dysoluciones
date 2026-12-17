@@ -7,7 +7,8 @@
 <section class="card">
 <a href="{% url 'escritorio_coordinador' %}">Volver a Coordinación</a>
 <h1>Programar mantenimiento preventivo</h1>
-<p>Busque y seleccione la unidad. Después indique el sector cuando corresponda, el técnico, la fecha y la hora.</p>
+<p>Busque y seleccione la unidad, indique la fecha y la hora si la conoce. Puede dejar el técnico sin asignar.</p>
+<p><a href="{% url 'programacion_mensual' %}">Ver programación mensual y asignar técnicos</a></p>
 <form method="post">
 {% csrf_token %}
 {{ form.non_field_errors }}

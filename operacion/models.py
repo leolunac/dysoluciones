@@ -1729,6 +1729,8 @@ class ProgramacionMantenimientoPreventivo(models.Model):
         Tecnico,
         on_delete=models.PROTECT,
         related_name="preventivos_programados",
+        null=True,
+        blank=True,
     )
 
     fecha_programada = models.DateField()
@@ -1790,16 +1792,37 @@ class ProgramacionMantenimientoPreventivo(models.Model):
         verbose_name = "Programación de mantenimiento preventivo"
         verbose_name_plural = "Programaciones de mantenimientos preventivos"
 
+    @property
+    def fecha_vigente(self):
+        return self.fecha_reprogramada or self.fecha_programada
+
     def __str__(self):
         return (
             f"{self.fecha_programada} - "
             f"{self.cliente.nombre} - "
-            f"{self.tecnico.nombre}"
+            f"{self.tecnico.nombre if self.tecnico_id else 'Sin asignar'}"
         )
 
 # =========================================================
 # MANTENIMIENTO PREVENTIVO
 # =========================================================
+
+class EventoProgramacionPreventivo(models.Model):
+    programacion = models.ForeignKey(
+        ProgramacionMantenimientoPreventivo, on_delete=models.PROTECT,
+        related_name="eventos_programacion",
+    )
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+        related_name="eventos_programacion_preventivos",
+    )
+    accion = models.CharField(max_length=30)
+    detalles = models.JSONField(default=dict)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado", "-pk"]
+
 
 class MantenimientoPreventivo(models.Model):
 

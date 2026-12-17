@@ -364,8 +364,10 @@ def panel_tecnico(request):
         estado="ATENDIDA"
     ).count()
 
+    from django.db.models.functions import Coalesce
     preventivos = (
     ProgramacionMantenimientoPreventivo.objects
+    .annotate(fecha_vigente_orden=Coalesce("fecha_reprogramada", "fecha_programada"))
     .filter(
         tecnico=tecnico,
         estado__in=[
@@ -377,7 +379,7 @@ def panel_tecnico(request):
     )
     .select_related("cliente", "sector")
     .order_by(
-        "fecha_programada",
+        "fecha_vigente_orden",
         "hora_programada",
     )
 )

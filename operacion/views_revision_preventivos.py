@@ -15,6 +15,7 @@ from .forms import (
 from .informes_tecnicos import exigir_revisor_preventivos, puede_revisar_preventivos
 from .models import (
     ActividadTecnico,
+    EventoProgramacionPreventivo,
     MantenimientoPreventivo,
     ProgramacionMantenimientoPreventivo,
     SeguimientoAnomaliaPreventivo,
@@ -111,6 +112,7 @@ def bandeja_revision_preventivos(request):
 
 
 @login_required
+@transaction.atomic
 def programar_preventivo(request):
     exigir_revisor_preventivos(request.user)
     form = ProgramacionPreventivoForm(request.POST or None)
@@ -120,7 +122,12 @@ def programar_preventivo(request):
         programacion.estado = "PROGRAMADO"
         programacion.full_clean()
         programacion.save()
-        return redirect("bandeja_revision_preventivos")
+        EventoProgramacionPreventivo.objects.create(
+            programacion=programacion, usuario=request.user, accion="PROGRAMAR",
+            detalles={"fecha": str(programacion.fecha_programada), "tecnico": programacion.tecnico_id, "nombre_tecnico": programacion.tecnico.nombre if programacion.tecnico_id else "Sin asignar"},
+        )
+        from django.urls import reverse
+        return redirect(reverse("programacion_mensual") + "?mes=" + programacion.fecha_programada.strftime("%Y-%m"))
     return render(
         request,
         "preventivos/programar.html",

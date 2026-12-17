@@ -1051,9 +1051,11 @@ class ProgramacionPreventivoForm(FormularioSectorMixin, forms.ModelForm):
         self.fields["cliente"].queryset = self.fields["cliente"].queryset.filter(
             activo=True,
         )
-        self.fields["tecnico"].queryset = self.fields["tecnico"].queryset.filter(
-            activo=True,
-        )
+        from .lavados import equipo_disponible
+        self.fields["tecnico"].queryset = equipo_disponible()
+        self.fields["tecnico"].required = False
+        self.fields["tecnico"].empty_label = "Sin asignar — definir después"
+        self.fields["tecnico"].help_text = "Puede programar la visita ahora y asignar el técnico más adelante desde Programación mensual."
 
     class Meta:
         model = ProgramacionMantenimientoPreventivo
