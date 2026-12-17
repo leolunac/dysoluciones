@@ -127,7 +127,7 @@ def programar_preventivo(request):
             detalles={"fecha": str(programacion.fecha_programada), "tecnico": programacion.tecnico_id, "nombre_tecnico": programacion.tecnico.nombre if programacion.tecnico_id else "Sin asignar"},
         )
         from django.urls import reverse
-        return redirect(reverse("programacion_mensual") + "?mes=" + programacion.fecha_programada.strftime("%Y-%m"))
+        return redirect(reverse("programacion_mensual") + "?tipo=PREVENTIVO&mes=" + programacion.fecha_programada.strftime("%Y-%m"))
     return render(
         request,
         "preventivos/programar.html",

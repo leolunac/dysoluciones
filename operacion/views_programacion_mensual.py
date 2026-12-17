@@ -127,7 +127,21 @@ def programacion_mensual(request):
     siguiente = (mes.replace(day=28) + timedelta(days=4)).replace(day=1)
     def enlace(fecha):
         q = valores.copy();q['mes'] = fecha.strftime('%Y-%m');return '?' + q.urlencode()
+    tipo_actual = form.cleaned_data.get('tipo', '')
+    titulos = {
+        'LAVADO': ('Calendario de lavados', 'Programación de lavados de tanques'),
+        'PREVENTIVO': ('Calendario de preventivos', 'Programación de mantenimientos preventivos'),
+    }
+    titulo_calendario, subtitulo_calendario = titulos.get(tipo_actual, ('Programación mensual', 'Lavados y mantenimientos preventivos'))
+    def enlace_tipo(tipo):
+        q = valores.copy()
+        q['tipo'] = tipo
+        return '?' + q.urlencode()
+
     return render(request, 'programacion/mensual.html', {
+        'titulo_calendario': titulo_calendario, 'subtitulo_calendario': subtitulo_calendario, 'tipo_actual': tipo_actual,
+        'url_lavados': enlace_tipo('LAVADO'), 'url_preventivos': enlace_tipo('PREVENTIVO'), 'url_todos': enlace_tipo(''),
+        'url_limpiar': reverse('programacion_mensual') + '?' + urlencode({'mes': mes.strftime('%Y-%m'), 'tipo': tipo_actual}),
         'form': form, 'filas': filas, 'semanas': semanas, 'titulo_mes': f'{MESES[mes.month-1]} {mes.year}',
         'mes': mes.strftime('%Y-%m'), 'anterior': enlace(previo), 'siguiente': enlace(siguiente),
         'vista': form.cleaned_data.get('vista', 'calendario'), 'por_ejecucion': form.cleaned_data.get('fecha') == 'ejecucion',
@@ -221,7 +235,7 @@ def gestionar_preventivo_programado(request, programacion_id):
                 form.add_error(None, exc)
             else:
                 messages.success(request, 'La programación fue actualizada.')
-                return redirect(reverse('programacion_mensual') + '?' + urlencode({'mes': p.fecha_vigente.strftime('%Y-%m'), 'vista': 'lista'}))
+                return redirect(reverse('programacion_mensual') + '?' + urlencode({'mes': p.fecha_vigente.strftime('%Y-%m'), 'vista': 'lista', 'tipo': 'PREVENTIVO'}))
     eventos = []
     for e in p.eventos_programacion.select_related('usuario'):
         d = e.detalles
