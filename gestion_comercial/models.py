@@ -167,6 +167,12 @@ class Liquidacion(models.Model):
 
     def recalcular_totales(self):
         if self.pk:
+            from operacion.modelos_informe_lavado import InformeLavado
+            informe=InformeLavado.objects.filter(liquidacion_id=self.pk).first()
+            if informe:
+                from .lavados_facturacion import totales
+                return totales(self,informe)
+        if self.pk:
             from .modelos_costeo import CosteoServicio
             if CosteoServicio.objects.filter(liquidacion_id=self.pk).exists():
                 from .costeo_servicios import recalcular_costeo

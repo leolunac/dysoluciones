@@ -18,6 +18,12 @@ class InformeLavado(models.Model):
     ESTADOS = [('BORRADOR','En preparación'),('REVISION','Ejecutado · pendiente de revisión'),
                ('DEVUELTO','Devuelto para completar'),('APROBADO','Informe aprobado')]
     programacion = models.OneToOneField('operacion.LavadoTanque', on_delete=models.PROTECT, related_name='informe_compartido')
+    liquidacion = models.OneToOneField('gestion_comercial.Liquidacion',on_delete=models.PROTECT,null=True,blank=True,related_name='informe_lavado')
+    iva_liquidacion = models.DecimalField(max_digits=5,decimal_places=2,default=19)
+    version_liquidacion = models.PositiveIntegerField(default=1)
+    firma_nombre = models.CharField(max_length=180,blank=True)
+    firma_cargo = models.CharField(max_length=120,blank=True)
+    firma_imagen = models.FileField(storage=almacenamiento_lavados,upload_to=archivo_lavado,blank=True)
     estado = models.CharField(max_length=12, choices=ESTADOS, default='BORRADOR')
     version = models.PositiveIntegerField(default=1)
     contacto = models.CharField(max_length=180, blank=True)
@@ -87,3 +93,11 @@ class EventoLavado(models.Model):
     datos = models.JSONField(default=dict)
     class Meta:
         ordering=['-fecha','-pk']
+
+
+class FirmaRevisor(models.Model):
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name='firma_revisor_lavados')
+    nombre = models.CharField(max_length=180)
+    cargo = models.CharField(max_length=120)
+    imagen = models.FileField(storage=almacenamiento_lavados,upload_to=archivo_lavado,blank=True)
+    actualizado_en = models.DateTimeField(auto_now=True)

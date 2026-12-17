@@ -29,7 +29,7 @@ def edita(usuario, liq):
 
 
 def informes_validos():
-    return ActividadTecnico.objects.filter(enviado_en__isnull=False, archivada_prueba_en__isnull=True).filter(
+    return ActividadTecnico.objects.filter(jornada_lavado__isnull=True,enviado_en__isnull=False, archivada_prueba_en__isnull=True).filter(
         Q(servicio__isnull=True) | Q(servicio__es_prueba=False))
 
 

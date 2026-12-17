@@ -222,7 +222,10 @@
 
         <div class="acciones">
 
+
             {% identidad_sesion_sigob compacto=True %}
+
+            <a href="{% url 'gestion_comercial:lavados_para_liquidar' %}" class="btn btn-blanco">Lavados para liquidar</a>
 
             <a href="{% url 'gestion_comercial:listado_liquidaciones' %}"
                class="btn btn-blanco" title="Liquidaciones compartidas y costeo de servicios">

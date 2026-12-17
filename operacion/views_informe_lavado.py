@@ -55,7 +55,8 @@ def foto_lavado(request,foto_id):
 @require_GET
 def pdf_lavado(request,lavado_id):
     p=get_object_or_404(LavadoTanque,pk=lavado_id)
-    if not consulta(request.user):return HttpResponseForbidden('El PDF para la unidad solo está disponible para personal autorizado de consulta y revisión.')
+    from gestion_comercial.lavados_facturacion import consulta_lavados
+    if not consulta_lavados(request.user):return HttpResponseForbidden('El PDF solo está disponible para personal autorizado de revisión y Facturación.')
     informe=get_object_or_404(InformeLavado,programacion=p,estado='APROBADO')
     if not informe.pdf:return HttpResponseForbidden('El informe aún no tiene un PDF aprobado.')
     respuesta=FileResponse(informe.pdf.open('rb'),content_type='application/pdf',filename=f'Informe_lavado_{p.pk}.pdf')

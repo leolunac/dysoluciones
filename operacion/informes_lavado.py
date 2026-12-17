@@ -9,6 +9,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from .models import (LavadoTanque, Tecnico, InformeLavado, TanqueInformeLavado,
                      FotoInformeLavado, JornadaLavado, EventoLavado, ActividadTecnico)
 from .permisos_bitacora import es_usuario_externo
+from .firmas_lavados import capturar_firma
 
 
 def interno(user):
@@ -105,12 +106,27 @@ def operar(informe_id,user,version,accion,datos,archivos=None):
         aprobacion_anterior={'usuario':informe.aprobado_por_id,'fecha':str(informe.aprobado_en)}
         tanque.tipo_agua=tipo;tanque.save(update_fields=['tipo_agua'])
         informe.aprobado_por=user;informe.aprobado_en=timezone.now()
+        capturar_firma(informe,user)
         from .pdf_informe_lavado import construir_pdf
         try:pdf=construir_pdf(informe)
         except OSError as exc:raise ValidationError('No se pudo leer una fotografía del informe.') from exc
         informe.pdf.save('informe.pdf',ContentFile(pdf),save=False)
-        informe.version+=1;informe.save(update_fields=['pdf','version','actualizado_en','aprobado_por','aprobado_en'])
+        informe.version+=1;informe.save(update_fields=['pdf','version','actualizado_en','aprobado_por','aprobado_en','firma_nombre','firma_cargo','firma_imagen'])
         registrar(p,user,'COMPLETAR_TIPO_AGUA',tanque=tanque.pk,tipo_agua=tipo,aprobacion_anterior=aprobacion_anterior,archivo_anterior=anterior,archivo_nuevo=informe.pdf.name)
+        return informe
+    if accion=='firmar_aprobado':
+        if not gestor(user) or informe.aprobado_por_id!=user.pk:
+            raise PermissionDenied('Solo el revisor que aprobó este informe puede incorporar su firma.')
+        if informe.estado!='APROBADO' or datos.get('confirmar_firma')!='on':
+            raise ValidationError('Confirme que revisó el informe y autoriza incorporar su firma.')
+        capturar_firma(informe,user)
+        from .pdf_informe_lavado import construir_pdf
+        anterior=informe.pdf.name
+        try:pdf=construir_pdf(informe)
+        except OSError as exc:raise ValidationError('No se pudo leer una fotografía o la firma del informe.') from exc
+        informe.pdf.save('informe.pdf',ContentFile(pdf),save=False)
+        informe.version+=1;informe.save()
+        registrar(p,user,'INCORPORAR_FIRMA',archivo_anterior=anterior,archivo_nuevo=informe.pdf.name)
         return informe
     if accion=='actualizar_pdf':
         if not gestor(user):raise PermissionDenied('Solo Coordinación o Supervisión pueden actualizar la presentación del PDF.')
@@ -135,6 +151,8 @@ def operar(informe_id,user,version,accion,datos,archivos=None):
             registrar(p,user,'DEVOLVER',motivo=motivo)
         else:
             from .pdf_informe_lavado import construir_pdf
+            informe.aprobado_por=user;informe.aprobado_en=timezone.now()
+            capturar_firma(informe,user)
             try:pdf=construir_pdf(informe)
             except OSError as exc:
                 raise ValidationError('No se pudo leer una fotografía. Revise los archivos antes de aprobar.') from exc

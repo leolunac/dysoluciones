@@ -208,6 +208,12 @@ def editar_liquidacion(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
+
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
             raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
@@ -290,6 +296,12 @@ def crear_accesorio(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
+
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
             raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
@@ -366,6 +378,12 @@ def enviar_revision(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
+
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
             raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
@@ -433,6 +451,12 @@ def eliminar_detalle(request, detalle_id):
     )
     liquidacion = detalle.liquidacion
 
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
+
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
             raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
@@ -468,6 +492,12 @@ def editar_detalle(request, detalle_id):
         id=detalle_id,
     )
     liquidacion = detalle.liquidacion
+
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
 
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
@@ -557,6 +587,12 @@ def aprobar_liquidacion(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
+
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
             raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
@@ -601,6 +637,12 @@ def devolver_liquidacion(request, liquidacion_id):
         Liquidacion,
         id=liquidacion_id,
     )
+
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
 
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
@@ -660,6 +702,12 @@ def enviar_facturacion(request, liquidacion_id):
         id=liquidacion_id,
     )
 
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
+
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':
             raise PermissionDenied('Utilice el editor del costeo para conservar la revisión y el control de versiones.')
@@ -694,6 +742,12 @@ def marcar_facturada(request, liquidacion_id):
         Liquidacion,
         id=liquidacion_id,
     )
+
+    from operacion.modelos_informe_lavado import InformeLavado
+    lavado=InformeLavado.objects.filter(liquidacion_id=liquidacion.pk).first()
+    if lavado:
+        if request.method=='POST':raise PermissionDenied('Utilice el editor del lavado para conservar la revisión y evitar duplicados.')
+        return redirect('gestion_comercial:liquidar_lavado',informe_id=lavado.pk)
 
     if CosteoServicio.objects.filter(liquidacion_id=liquidacion.pk).exists():
         if request.method == 'POST':

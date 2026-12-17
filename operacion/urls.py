@@ -1,3 +1,4 @@
+from .views_firma_lavados import mi_firma_lavados, imagen_mi_firma_lavados
 from .views_informe_lavado import informe_lavado, foto_lavado, pdf_lavado
 from . import views_retiros_guardia
 from .views_guardias import gestionar_guardias, finalizar_guardia, recepcion_guardia
@@ -62,6 +63,8 @@ from .views import (
 
 
 urlpatterns = [
+    path('lavados/mi-firma/',mi_firma_lavados,name='mi_firma_lavados'),
+    path('lavados/mi-firma/imagen/',imagen_mi_firma_lavados,name='imagen_mi_firma_lavados'),
     path('lavados/<int:lavado_id>/informe/', informe_lavado, name='informe_lavado'),
     path('lavados/fotos/<int:foto_id>/', foto_lavado, name='foto_lavado'),
     path('lavados/<int:lavado_id>/pdf/', pdf_lavado, name='pdf_lavado'),

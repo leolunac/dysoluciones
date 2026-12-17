@@ -188,7 +188,7 @@ class InformeLavadosTests(TestCase):
         self.assertFalse(self.p.publicado_cliente)
         with self.i.pdf.open('rb') as f:pdf=f.read()
         self.assertTrue(pdf.startswith(b'%PDF-'))
-        for dato in ['NOMBRE INTERNO UNO','NOMBRE INTERNO DOS','tecnico_uno_lavado','coord_lavado_compartido','08:00']:
+        for dato in ['NOMBRE INTERNO UNO','NOMBRE INTERNO DOS','tecnico_uno_lavado','08:00']:
             self.assertNotIn(dato,texto)
         self.assertIn('Torre 1',texto);self.assertIn('ANTES DEL LAVADO',texto)
         self.client.force_login(self.coord)

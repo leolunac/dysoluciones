@@ -1,3 +1,4 @@
+from .views_lavados_facturacion import lavados_para_liquidar, liquidar_lavado
 from . import views_costeo
 from . import views_conceptos
 from django.urls import path
@@ -11,6 +12,8 @@ app_name = "gestion_comercial"
 
 
 urlpatterns = [
+    path('lavados/',lavados_para_liquidar,name='lavados_para_liquidar'),
+    path('lavados/<int:informe_id>/liquidar/',liquidar_lavado,name='liquidar_lavado'),
     path('liquidaciones-compartidas/', views_costeo.listado_liquidaciones, name='listado_liquidaciones'),
     path('servicios-para-liquidar/', views_costeo.servicios_liquidar, name='servicios_liquidar'),
     path('costeo/configuracion/', views_costeo.configuracion_costeo, name='configuracion_costeo'),

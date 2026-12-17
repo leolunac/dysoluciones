@@ -76,7 +76,7 @@ def construir_pdf(informe):
                 story.append(Paragraph('<b>'+escape(titulo)+':</b> '+escape(str(valor)).replace('\n','<br/>'),estilos['CeldaLavado']))
         story.append(Spacer(1,3*mm))
     story += [Spacer(1,4*mm),texto('El registro fotográfico se presenta en las páginas siguientes, por torre o zona, tanque y etapa.','ContextoLavado')]
-    archivos=[]
+    archivos=[];ultima_fila=None
     for tanque in tanques:
         contexto=f'{tanque.torre} · {tanque.tanque}'
         story += [PageBreak(),texto('REGISTRO FOTOGRÁFICO','SeccionLavado'),texto(contexto,'ClienteLavado'),Spacer(1,4*mm)]
@@ -101,7 +101,20 @@ def construir_pdf(informe):
                 fila=Table([[tarjetas[0],'',tarjetas[1]]],colWidths=[84*mm,6*mm,84*mm])
                 fila.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),0),('RIGHTPADDING',(0,0),(-1,-1),0)]))
                 titulo=barra if indice==0 else texto(f'{contexto} · {label} (continuación)','ContextoLavado')
-                story.append(KeepTogether([titulo,Spacer(1,2*mm),fila,Spacer(1,3*mm)]))
+                ultima_fila=[titulo,Spacer(1,2*mm),fila,Spacer(1,3*mm)]
+                story.append(KeepTogether(ultima_fila))
+    firmante=getattr(informe,'aprobado_por',None)
+    if firmante:
+        from .firmas_lavados import cargo_revisor
+        nombre=informe.firma_nombre or firmante.get_full_name().strip() or firmante.username
+        cargo=informe.firma_cargo or cargo_revisor(firmante)
+        bloque=[Spacer(1,7*mm),texto('REVISADO Y APROBADO POR','SeccionLavado')]
+        if informe.firma_imagen:
+            archivo=informe.firma_imagen.open('rb');archivos.append(archivo)
+            firma=Image(archivo);firma._restrictSize(60*mm,23*mm);firma.hAlign='LEFT';bloque.extend([firma,Spacer(1,2*mm)])
+        bloque.extend([texto(nombre,'ClienteLavado'),texto(cargo),texto('D&S Soluciones en Bombeo S.A.S.','ContextoLavado')])
+        if ultima_fila is not None:story[-1]=KeepTogether(ultima_fila+bloque)
+        else:story.append(KeepTogether(bloque))
     def pagina(canvas,doc):
         w,h=A4;canvas.saveState()
         if logo:
