@@ -1,5 +1,68 @@
 {% extends "base.html" %}
 {% block content %}
-<style>.prog{max-width:760px;margin:25px auto;padding:18px}.card{background:white;border-radius:14px;padding:25px;border:1px solid #dbe5ec}.form-control{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.campo{margin-bottom:15px}.btn{background:#075985;color:white;border:0;border-radius:8px;padding:12px 18px;font-weight:700}</style>
-<main class="prog"><section class="card"><h1>Programar mantenimiento preventivo</h1><p>Seleccione la unidad, el sector cuando corresponda y el técnico responsable.</p><form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for campo in form %}<div class="campo">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}{% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}</div>{% endfor %}<button class="btn" type="submit">Guardar programación</button></form>{% include "sectores/selector.html" %}</section></main>
+<style>
+.prog{max-width:760px;margin:25px auto;padding:18px}.prog .card{background:white;border-radius:14px;padding:25px;border:1px solid #dbe5ec}.prog .form-control{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.prog .campo{margin-bottom:15px}.prog .btn{display:inline-block;background:#075985;color:white;border:0;border-radius:8px;padding:12px 18px;font-weight:700;text-decoration:none;cursor:pointer}.prog .buscador{margin:18px 0;padding:16px;background:#eef5fb;border:1px solid #dbe5ec;border-radius:10px}.prog .busqueda-fila{display:flex;gap:8px;margin-top:8px}.prog .busqueda-fila input{min-width:0;flex:1}.prog .busqueda-fila button{flex-shrink:0}.prog .ayuda{font-size:13px;color:#435e70;margin-bottom:0}.prog .errorlist{color:#a32020}.prog :focus-visible{outline:3px solid #148fa4;outline-offset:3px}
+</style>
+<main class="prog">
+<section class="card">
+<a href="{% url 'escritorio_coordinador' %}">Volver a Coordinación</a>
+<h1>Programar mantenimiento preventivo</h1>
+<p>Busque y seleccione la unidad. Después indique el sector cuando corresponda, el técnico, la fecha y la hora.</p>
+<form method="post">
+{% csrf_token %}
+{{ form.non_field_errors }}
+<div id="buscador-preventivo" class="buscador" hidden>
+    <label for="buscar-cliente-preventivo"><strong>Buscar cliente / unidad</strong></label>
+    <div class="busqueda-fila">
+        <input class="form-control" type="search" id="buscar-cliente-preventivo" placeholder="Escriba parte del nombre…" autocomplete="off" aria-controls="id_cliente" aria-describedby="resultado-preventivo">
+        <button class="btn" id="limpiar-busqueda-preventivo" type="button">Limpiar</button>
+    </div>
+    <p id="resultado-preventivo" class="ayuda" role="status" aria-live="polite">Escriba un nombre y seleccione la unidad en la lista de abajo.</p>
+</div>
+{% for campo in form %}
+<div class="campo">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}{% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}</div>
+{% endfor %}
+<button class="btn" type="submit">Guardar programación</button>
+</form>
+{% include "sectores/selector.html" %}
+</section>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const cliente = document.getElementById("id_cliente");
+    const buscar = document.getElementById("buscar-cliente-preventivo");
+    const estado = document.getElementById("resultado-preventivo");
+    const limpiar = document.getElementById("limpiar-busqueda-preventivo");
+    if (!cliente || !buscar || !estado || !limpiar) return;
+    const opciones = [...cliente.options].map(o => ({valor:o.value, texto:o.text, deshabilitada:o.disabled}));
+    const normalizar = texto => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    function filtrar() {
+        const actual = cliente.value;
+        const palabras = normalizar(buscar.value).split(" ").filter(Boolean);
+        const coincidencias = opciones.filter(o => o.valor && palabras.every(p => normalizar(o.texto).includes(p)));
+        const vacia = opciones.find(o => !o.valor);
+        const seleccionada = opciones.find(o => o.valor === actual && o.valor);
+        const conservar = seleccionada && !coincidencias.some(o => o.valor === actual);
+        const fragmento = document.createDocumentFragment();
+        if (vacia) fragmento.appendChild(new Option(vacia.texto, ""));
+        if (conservar) fragmento.appendChild(new Option(seleccionada.texto + " (selección actual)", actual));
+        for (const opcion of coincidencias) {
+            const nodo = new Option(opcion.texto, opcion.valor);
+            nodo.disabled = opcion.deshabilitada;
+            fragmento.appendChild(nodo);
+        }
+        cliente.replaceChildren(fragmento);
+        cliente.value = actual;
+        estado.textContent = (coincidencias.length ? coincidencias.length + " coincidencia(s). Seleccione la unidad en la lista de abajo." : "No hay coincidencias. Pruebe otra parte del nombre.")
+            + (conservar ? " Se conserva la unidad actual hasta que seleccione otra." : "");
+    }
+    buscar.addEventListener("input", filtrar);
+    cliente.addEventListener("change", filtrar);
+    buscar.addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); cliente.focus(); }
+    });
+    limpiar.addEventListener("click", () => { buscar.value = ""; filtrar(); buscar.focus(); });
+    document.getElementById("buscador-preventivo").hidden = false;
+});
+</script>
 {% endblock %}
