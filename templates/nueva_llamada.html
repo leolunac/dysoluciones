@@ -79,6 +79,13 @@ input, select, textarea{
         <p id="resultado-clientes" role="status" aria-live="polite" style="font-size:13px;margin-bottom:0;">Escriba y después seleccione el cliente en la lista.</p>
     </div>
 
+    <aside style="margin:16px 0;padding:14px;background:#eef5fb;border-radius:8px;">
+        <strong>¿Necesita programar un lavado de tanques?</strong>
+        <p>Regístrelo desde Programación de lavados y asigne allí el equipo y el responsable del informe.</p>
+        <a href="{% url 'tablero_lavados' %}" style="display:inline-block;background:#003366;color:white;padding:10px 14px;border-radius:6px;text-decoration:none;">Ir a Programación de lavados</a>
+        <p style="font-size:13px;">Los mantenimientos preventivos se asignan desde su propia programación.</p>
+    </aside>
+
     {{ form.as_p }}
 
     <button class="btn" type="submit">

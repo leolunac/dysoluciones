@@ -2630,6 +2630,9 @@ def nueva_llamada(request):
             "No está autorizado para registrar llamadas."
         )
 
+    if request.method == "POST" and request.POST.get("tipo_servicio") == "LAVADO":
+        return redirect("tablero_lavados")
+
     if request.method == "POST":
         form = NuevaLlamadaForm(request.POST)
 

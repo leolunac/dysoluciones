@@ -20,6 +20,17 @@ from .models import (
 )
 
 class NuevaLlamadaForm(FormularioSectorMixin, forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        campo = self.fields["tipo_servicio"]
+        campo.choices = [opcion for opcion in campo.choices if opcion[0] != "LAVADO"]
+
+    def clean_tipo_servicio(self):
+        tipo = self.cleaned_data["tipo_servicio"]
+        if tipo == "LAVADO":
+            raise forms.ValidationError("Los lavados se registran desde Programación de lavados.")
+        return tipo
+
     class Meta:
         model = Emergencia
         fields = [
