@@ -1,8 +1,38 @@
 {% extends "base.html" %}
 
+{% block extra_css %}
+{{ block.super }}
+<style>
+.actividades-listado { min-width:0; }
+.actividades-tabla { width:100%; max-width:100%; overflow-x:auto; }
+.actividades-tabla table { table-layout:fixed; min-width:1050px !important; }
+.actividades-tabla th, .actividades-tabla td {
+ min-width:0 !important; padding:10px 7px !important;
+ white-space:normal !important; overflow-wrap:anywhere; font-size:13px;
+}
+.actividades-tabla td span { white-space:normal !important; box-decoration-break:clone; }
+.actividades-tabla th:nth-child(1) { width:8%; }
+.actividades-tabla th:nth-child(2) { width:8%; }
+.actividades-tabla th:nth-child(3) { width:12%; }
+.actividades-tabla th:nth-child(4) { width:8%; }
+.actividades-tabla th:nth-child(5) { width:10%; }
+.actividades-tabla th:nth-child(6) { width:7%; }
+.actividades-tabla th:nth-child(7) { width:15%; }
+.actividades-tabla th:nth-child(8), .actividades-tabla th:nth-child(9) { width:6%; }
+.actividades-tabla th:nth-child(10) { width:9%; }
+.actividades-tabla th:nth-child(11) { width:11%; }
+.actividades-tabla td:nth-child(8), .actividades-tabla td:nth-child(9) {
+ white-space:nowrap !important; overflow-wrap:normal;
+}
+@media(max-width:800px) {
+ .actividades-listado { padding:0 !important; margin:16px auto !important; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 
-<div style="max-width:1450px; margin:30px auto; padding:0 18px;">
+<div class="actividades-listado" style="max-width:1450px; margin:30px auto; padding:0 18px;">
 
     <!-- ENCABEZADO -->
     <div style="
@@ -254,7 +284,8 @@
 </div>  
 
     <!-- TABLA -->
-    <div style="
+    <p style="font-size:12px;color:#52677a;margin:10px 0;">Si no ve todas las columnas, deslice la tabla hacia los lados. La barra de desplazamiento está al final de la tabla.</p>
+    <div class="actividades-tabla" role="region" aria-label="Actividades de técnicos" tabindex="0" style="
         background:white;
         border:1px solid #dfe5eb;
         border-radius:12px;

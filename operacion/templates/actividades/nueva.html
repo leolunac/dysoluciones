@@ -1,11 +1,39 @@
 {% extends "base.html" %}
 {% load static %}
 
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+.sigob-actividad, .sigob-actividad * { box-sizing:border-box; }
+.sigob-actividad { min-width:0; }
+.sigob-actividad input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.sigob-actividad select, .sigob-actividad textarea { max-width:100%; min-width:0; }
+.sigob-actividad select, .sigob-actividad textarea { width:100%; }
+.sigob-actividad div { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:800px) {
+ .sigob-actividad { margin:12px auto !important; padding:0 !important; }
+ .sigob-actividad section { padding:16px !important; }
+ .sigob-actividad div[style*="grid-template-columns"] { grid-template-columns:minmax(0,1fr) !important; }
+ .sigob-actividad__header { flex-wrap:wrap; padding:18px !important; }
+ .sigob-actividad__header h2 { font-size:23px !important; }
+ .sigob-actividad__actions { flex-direction:column; align-items:stretch; }
+ .sigob-actividad__actions > * { width:100%; text-align:center; white-space:normal; }
+ .sigob-actividad input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+ .sigob-actividad select, .sigob-actividad textarea { font-size:16px !important; }
+ .sigob-actividad input[type="date"], .sigob-actividad input[type="time"] { width:100%; }
+ .sigob-actividad button { min-height:44px; max-width:100%; white-space:normal; }
+ #buscar_accesorio { width:100%; }
+ #buscar_accesorio + input { flex:0 0 80px; width:80px !important; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 
-<div style="max-width:1180px; margin:28px auto; padding:0 18px;">
+<div class="sigob-actividad" style="max-width:1180px; margin:28px auto; padding:0 18px;">
 
-    <div style="
+    <div class="sigob-actividad__header" style="
         background:linear-gradient(135deg,#0b4778,#1478ad);
         color:white;
         border-radius:16px;
@@ -630,7 +658,7 @@
     </div>
 
 </section>        
-        <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px;">
+        <div class="sigob-actividad__actions" style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px;">
             <a href="{% url 'lista_actividades' %}"
                style="
                    padding:12px 18px;background:#eef2f6;color:#334155;
@@ -1050,8 +1078,8 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
 
-        const cantidadVisible = document.createElement("div");
-        cantidadVisible.textContent = "Cant. " + datos.cantidad;
+        const cantidadVisible = document.createElement("label");
+        cantidadVisible.textContent = "Cantidad";
         cantidadVisible.style.fontWeight = "700";
         cantidadVisible.style.textAlign = "center";
 
@@ -1077,9 +1105,15 @@ document.addEventListener("DOMContentLoaded", function () {
         inputId.value = datos.accesorioId;
 
         const inputCantidad = document.createElement("input");
-        inputCantidad.type = "hidden";
+        inputCantidad.type = "number";
         inputCantidad.name = "cantidad[]";
+        inputCantidad.min = "0.01";
+        inputCantidad.step = "0.01";
+        inputCantidad.required = true;
+        inputCantidad.setAttribute("inputmode", "decimal");
+        inputCantidad.style.cssText = "display:block;width:100%;min-height:44px;padding:10px;border:1px solid #94a3b8;border-radius:8px;font-size:16px;margin-top:5px";
         inputCantidad.value = datos.cantidad;
+        cantidadVisible.appendChild(inputCantidad);
 
         const inputDetalleRemision = document.createElement("input");
         inputDetalleRemision.type = "hidden";
@@ -1110,7 +1144,6 @@ document.addEventListener("DOMContentLoaded", function () {
         fila.appendChild(cantidadVisible);
         fila.appendChild(eliminar);
         fila.appendChild(inputId);
-        fila.appendChild(inputCantidad);
         fila.appendChild(inputDetalleRemision);
         fila.appendChild(inputEsOtro);
         fila.appendChild(inputDescripcionOtro);
