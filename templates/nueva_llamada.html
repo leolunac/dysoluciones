@@ -1,106 +1,49 @@
-{% load identidad_sigob %}
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<title>Nueva llamada</title>
-
-<style>
-body{
-    font-family:Arial, sans-serif;
-    background:#f4f6f9;
-    margin:0;
-    padding:20px;
-}
-
-.container{
-    max-width:850px;
-    margin:auto;
-    background:white;
-    padding:22px;
-    border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.08);
-}
-
-h1{
-    color:#003366;
-}
-
-label{
-    font-weight:bold;
-    display:block;
-    margin-top:12px;
-}
-
-input, select, textarea{
-    width:100%;
-    padding:9px;
-    border:1px solid #ccc;
-    border-radius:6px;
-    margin-top:4px;
-}
-
-.btn{
-    margin-top:18px;
-    background:#003366;
-    color:white;
-    border:none;
-    padding:11px 18px;
-    border-radius:6px;
-    cursor:pointer;
-}
-
-.frase{
-    margin-top:25px;
-    font-size:13px;
-    color:#555;
-    border-top:1px solid #ddd;
-    padding-top:12px;
-}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-
-
-<header class="sigob-cabecera-sesion sigob-cabecera-nueva"><h1>📞 Nueva llamada / Nuevo servicio</h1>
-<div class="sigob-sesion-integrada">{% identidad_sesion_sigob compacto=True %}</div>
-</header>
-
-<form method="post">
-    {% csrf_token %}
-
-    <div id="buscador-clientes" hidden style="margin-bottom:16px;padding:12px;background:#eef5fb;border-radius:8px;">
-        <label for="buscar-cliente">Buscar cliente</label>
-        <input type="search" id="buscar-cliente" placeholder="Escriba parte del nombre: Torres del Río" autocomplete="off" aria-controls="id_cliente" aria-describedby="resultado-clientes" style="box-sizing:border-box;">
-        <p id="resultado-clientes" role="status" aria-live="polite" style="font-size:13px;margin-bottom:0;">Escriba y después seleccione el cliente en la lista.</p>
-    </div>
-
-    <aside style="margin:16px 0;padding:14px;background:#eef5fb;border-radius:8px;">
-        <strong>¿Necesita programar un lavado de tanques?</strong>
-        <p>Regístrelo desde Programación de lavados y asigne allí el equipo y el responsable del informe.</p>
-        <a href="{% url 'tablero_lavados' %}" style="display:inline-block;background:#003366;color:white;padding:10px 14px;border-radius:6px;text-decoration:none;">Ir a Programación de lavados</a>
-        <p style="font-size:13px;">Los mantenimientos preventivos se asignan desde su propia programación.</p>
-    </aside>
-
-    {{ form.as_p }}
-
-    <button class="btn" type="submit">
-        💾 Registrar servicio
-    </button>
-</form>
-
-<div class="frase">
-    “El sistema no existe para registrar servicios; existe para garantizar que ningún servicio pierda su seguimiento.”
-</div>
-
-</div>
-
+{% load identidad_sigob %}{% load static %}
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nueva llamada | SIGOB 7x24</title><style>
+:root{--navy:#073557;--blue:#0a658b;--teal:#138696;--ink:#193c53;--muted:#60798a;--line:#dce7ee;--bg:#f1f5f8;--white:#fff}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 "Segoe UI",Arial,sans-serif}a{color:var(--blue)}button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid #38aacb;outline-offset:3px}[hidden]{display:none!important}.page{max-width:1240px;margin:0 auto;padding:25px 28px 30px}.breadcrumb{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-bottom:17px}.breadcrumb a{text-decoration:none;font-weight:600}.breadcrumb span:last-child{color:var(--ink)}.service-header{background:linear-gradient(112deg,#073454 0%,#085e7e 69%,#0b7c8f 100%);color:white;padding:29px 31px;border-radius:19px;display:flex;align-items:center;justify-content:space-between;gap:26px;box-shadow:0 9px 24px #153e5514}.brand{display:flex;align-items:center;gap:23px;min-width:0}.brand-logo{width:95px;height:112px;padding:8px;background:white;border-radius:13px;flex-shrink:0;display:grid;place-items:center}.brand-logo img{display:block;width:100%;height:100%;object-fit:contain}.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#c7e8f0;margin:0 0 7px}.service-header h1{color:white;font-size:29px;line-height:1.2;letter-spacing:-.6px;margin:0 0 8px;font-weight:700}.service-header .subtitle{margin:0;max-width:510px;font-size:14px;color:#deedf4}.user-context{flex:0 0 245px;max-width:100%;background:#ffffff12;border:1px solid #ffffff35;border-radius:13px;padding:9px}.header-rule{height:4px;background:linear-gradient(90deg,#0b5881,#29acb9);margin:0 28px;border-radius:0 0 5px 5px}.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:25px 0 15px}.intro h2{font-size:18px;margin:0}.intro p{font-size:13px;color:var(--muted);margin:2px 0 0}.required-hint{font-size:12px;color:var(--muted)}.required{color:#af3a40;margin-left:3px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;align-items:start}.form-card,.side-card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 12px #1a3d5105}.form-card{margin-bottom:17px;overflow:hidden}.section-heading{display:flex;align-items:center;gap:12px;padding:19px 22px 15px;border-bottom:1px solid #edf2f5}.section-number{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#e9f3f8;color:#086586;font-size:13px;font-weight:800;flex-shrink:0}.section-heading h2{font-size:16px;line-height:1.3;margin:0}.section-heading p{font-size:12px;color:var(--muted);margin:3px 0 0}.section-body{padding:20px 22px 23px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{display:block;width:100%;min-width:0;min-height:45px;border:1px solid #cbdbe5;border-radius:8px;padding:10px 12px;background:white;color:var(--ink);transition:border-color .15s,box-shadow .15s}textarea{min-height:114px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:#1884a9;box-shadow:0 0 0 3px #1884a914;outline:none}.field input[type=checkbox]{width:auto}.helptext,.help{display:block;font-size:12px;color:var(--muted);margin:6px 0 0}.search-box{padding:14px 15px;margin-bottom:20px;background:#eef6fa;border:1px solid #e0edf4;border-radius:10px}.search-box label{color:#24566d}.search-box input{background:white}.search-box p{font-size:12px;color:#527082;margin:6px 0 0}.side-card{padding:21px;margin-bottom:16px}.side-label{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#738a99;margin-bottom:11px}.side-card h2{font-size:16px;margin:0 0 8px}.side-card p{font-size:13px;color:var(--muted);margin:8px 0}.service-type{display:inline-flex;align-items:center;gap:7px;background:#edf7f5;color:#176e5f;border-radius:6px;padding:5px 8px;font-size:12px;font-weight:600}.service-type:before{content:"";width:6px;height:6px;background:#158b78;border-radius:50%}.side-divider{border:0;border-top:1px solid var(--line);margin:17px 0}.side-link{display:block;padding:10px 12px;background:#edf4f8;border:1px solid #d9e7ef;border-radius:8px;text-decoration:none;font-size:13px;font-weight:650;text-align:center;margin:13px 0}.side-note{background:#e9f2f7;padding:16px;border-radius:12px;color:#526e80;font-size:12px;border-left:3px solid #2f809e}.side-note strong{display:block;color:#224e65;font-size:13px;margin-bottom:5px}.form-actions{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 20px;background:white;border:1px solid var(--line);border-radius:13px}.action-note{margin:0;color:var(--muted);font-size:12px;max-width:270px}.buttons{display:flex;align-items:center;gap:11px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:45px;padding:11px 17px;border-radius:8px;border:1px solid transparent;font-weight:650;font-size:14px;text-decoration:none;cursor:pointer}.btn-primary{background:#0b6386;color:white;box-shadow:0 3px 7px #0b63861a}.btn-primary:hover{background:#084f6d}.btn-secondary{color:#436273;background:#f4f7fa;border-color:#dce7ee}.btn svg{width:17px;height:17px;flex-shrink:0}.error-summary{border:1px solid #e5adb0;border-left:4px solid #bc3d45;border-radius:10px;padding:14px 18px;background:#fff2f3;color:#8c2931;margin:18px 0}.error-summary a{color:inherit}.error-summary ul{padding-left:19px;margin:7px 0}.field.has-error input,.field.has-error select,.field.has-error textarea{border-color:#bc3d45}.errorlist{list-style:none;padding:0;margin:5px 0 0;color:#a72d37;font-size:12px}.frase{font-size:12px;color:#77909f;margin:25px 0 0;text-align:center;border-top:1px solid #dce7ee;padding-top:17px}.messages{padding:0;list-style:none}.messages li{padding:13px 16px;border-radius:10px;background:#e8f7ef;color:#1c6243}.messages li.error{background:#fff1f2;color:#9e2630}
+@media(min-width:1100px){.contact-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){.service-header{align-items:flex-start;flex-wrap:wrap}.user-context{flex:1 1 auto;max-width:100%}.layout{grid-template-columns:minmax(0,1fr) 250px}.brand{flex:1 1 400px}.service-header h1{font-size:27px}.action-note{display:none}.form-actions{justify-content:flex-end}}
+@media(max-width:760px){.page{padding:17px 15px 24px}.layout{grid-template-columns:minmax(0,1fr)}.service-header{padding:21px;gap:19px;border-radius:15px}.brand{gap:15px;flex-basis:100%}.brand-logo{width:73px;height:86px}.service-header h1{font-size:25px}.eyebrow{font-size:9px;letter-spacing:.08em}.service-header .subtitle{font-size:13px}.user-context{flex-basis:100%}.intro{align-items:flex-start}.required-hint{max-width:90px;text-align:right}.section-heading{padding:17px 18px 14px}.section-body{padding:18px}.side-card{padding:18px}.frase{line-height:1.6}.form-actions{margin-bottom:18px}.fields{gap:16px}}
+@media(max-width:480px){.fields,.contact-fields{grid-template-columns:minmax(0,1fr)}.field.full{grid-column:auto}.service-header h1{font-size:23px}.brand-logo{width:65px;height:78px}.service-header{padding:18px}.btn{font-size:13px}.buttons{width:100%;flex-direction:column-reverse}.buttons .btn{width:100%}.form-actions{padding:15px}.service-header .subtitle{font-size:12px}input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{font-size:16px}.breadcrumb{font-size:12px}}
+</style></head><body>
+<main class="page">
+<nav class="breadcrumb" aria-label="Ubicación"><a href="/centro-operaciones/">Centro de operaciones</a><span aria-hidden="true">/</span><span>Nuevo servicio</span></nav>
+<header class="service-header"><div class="brand"><div class="brand-logo"><img src="{% static 'img/logo_dys.png' %}" alt="D&amp;S Soluciones en Bombeo"></div><div><p class="eyebrow">D&amp;S Soluciones en Bombeo S.A.S.</p><h1>Nueva llamada / Nuevo servicio</h1><p class="subtitle">Registre la solicitud y asigne la atención al equipo técnico.</p></div></div><div class="user-context">{% identidad_sesion_sigob compacto=True %}</div></header><div class="header-rule" aria-hidden="true"></div>
+<div class="intro"><div><h2>Registro del servicio</h2><p>Complete la información de la llamada para iniciar el seguimiento.</p></div><span class="required-hint"><span class="required">*</span> Campos obligatorios</span></div>
+{% if messages %}<ul class="messages">{% for message in messages %}<li class="{{ message.tags }}" role="status">{{ message }}</li>{% endfor %}</ul>{% endif %}
+{% if form.errors %}<div class="error-summary" role="alert" tabindex="-1"><strong>Revise los campos indicados antes de registrar el servicio.</strong>{{ form.non_field_errors }}<ul>{% for field in form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
+<div class="layout"><form method="post" action="" id="form-nueva-llamada">{% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+<section class="form-card"><div class="section-heading"><span class="section-number">01</span><div><h2>Cliente y ubicación</h2><p>Identifique la unidad y el sector de la atención.</p></div></div><div class="section-body"><div id="buscador-clientes" class="search-box" hidden><label for="buscar-cliente">Buscar cliente</label><input type="search" id="buscar-cliente" placeholder="Escriba parte del nombre del cliente" autocomplete="off" aria-controls="id_cliente" aria-describedby="resultado-clientes"><p id="resultado-clientes" role="status" aria-live="polite">Escriba y después seleccione el cliente en la lista.</p></div><div class="fields">{% for field in form.visible_fields %}{% if field.name == 'cliente' or field.name == 'sector' %}
+<div class="field {% if field.errors %} has-error{% endif %}">
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-label="obligatorio">*</span>{% endif %}</label>
+{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+</div>{% endif %}{% endfor %}{% for field in form.visible_fields %}{% if field.name == 'tipo_servicio' %}
+<div class="field full{% if field.errors %} has-error{% endif %}">
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-label="obligatorio">*</span>{% endif %}</label>
+{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+</div>{% endif %}{% endfor %}</div></div></section><section class="form-card"><div class="section-heading"><span class="section-number">02</span><div><h2>Datos de la llamada</h2><p>Registre quién solicita el servicio y quién recibe la llamada.</p></div></div><div class="section-body"><div class="fields contact-fields">{% for field in form.visible_fields %}{% if field.name == 'persona_llama' or field.name == 'telefono_llama' or field.name == 'recibido_por' %}
+<div class="field {% if field.errors %} has-error{% endif %}">
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-label="obligatorio">*</span>{% endif %}</label>
+{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+</div>{% endif %}{% endfor %}</div></div></section><section class="form-card"><div class="section-heading"><span class="section-number">03</span><div><h2>Atención y asignación</h2><p>Describa la novedad y defina la prioridad y el técnico responsable.</p></div></div><div class="section-body"><div class="fields">{% for field in form.visible_fields %}{% if field.name == 'descripcion_falla' %}
+<div class="field full{% if field.errors %} has-error{% endif %}">
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-label="obligatorio">*</span>{% endif %}</label>
+{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+</div>{% endif %}{% endfor %}{% for field in form.visible_fields %}{% if field.name == 'prioridad' or field.name == 'tecnico' %}
+<div class="field {% if field.errors %} has-error{% endif %}">
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-label="obligatorio">*</span>{% endif %}</label>
+{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+</div>{% endif %}{% endfor %}</div></div></section>{% for field in form.visible_fields %}{% if field.name != 'cliente' and field.name != 'sector' and field.name != 'tipo_servicio' and field.name != 'persona_llama' and field.name != 'telefono_llama' and field.name != 'recibido_por' and field.name != 'descripcion_falla' and field.name != 'prioridad' and field.name != 'tecnico' %}
+<div class="field full{% if field.errors %} has-error{% endif %}">
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-label="obligatorio">*</span>{% endif %}</label>
+{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+</div>{% endif %}{% endfor %}
+<div class="form-actions"><p class="action-note">Verifique el cliente y los datos de contacto antes de registrar.</p><div class="buttons"><a href="/centro-operaciones/" class="btn btn-secondary">Cancelar</a><button class="btn btn-primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar servicio</button></div></div>
+</form><aside aria-label="Información del registro"><section class="side-card"><div class="side-label">Operación 7x24</div><h2>Una solicitud, un seguimiento</h2><span class="service-type">Registro de atención</span><p>Identifique la unidad, describa lo reportado y asigne el técnico que atenderá el servicio.</p><hr class="side-divider"><h2>¿Lavado de tanques?</h2><p>Regístrelo desde Programación de lavados y asigne allí el equipo y el responsable del informe.</p><a href="{% url 'tablero_lavados' %}" class="side-link">Ir a Programación de lavados ↗</a><p>Los mantenimientos preventivos se asignan desde su propia programación.</p></section><div class="side-note"><strong>Datos de contacto</strong>Incluya el nombre y el teléfono de quien reporta para facilitar el seguimiento de la atención.</div></aside></div>
+<footer class="frase">“El sistema no existe para registrar servicios; existe para garantizar que ningún servicio pierda su seguimiento.”</footer>
+</main>
 {% include "sectores/selector.html" %}
-
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const cliente = document.getElementById("id_cliente");
@@ -138,6 +81,4 @@ document.addEventListener("DOMContentLoaded", function () {
     filtrar();
 });
 </script>
-
-</body>
-</html>
+</body></html>

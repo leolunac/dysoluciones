@@ -1341,6 +1341,7 @@ def preventivo_pdf(request, programacion_id):
     )
 
     pagina_actual = 1
+    cabecera_tabla_actual = None
 
     # =====================================================
     # UTILIDADES
@@ -1490,7 +1491,7 @@ def preventivo_pdf(request, programacion_id):
         pagina_actual += 1
         encabezado()
 
-        return height - 112
+        return height - (124 if es_borrador else 108)
 
     def asegurar_espacio(y, necesario=55):
 
@@ -1501,9 +1502,12 @@ def preventivo_pdf(request, programacion_id):
 
     def seccion(titulo, y):
 
+        nonlocal cabecera_tabla_actual
+        cabecera_tabla_actual = None
+
         y = asegurar_espacio(
             y,
-            34,
+            65,
         )
 
         pdf.setFillColorRGB(*azul)
@@ -1683,19 +1687,28 @@ def preventivo_pdf(request, programacion_id):
         separacion=10,
         alto_minimo=30,
     ):
-        cantidades = [
-            len(dividir_texto(valor, ancho - 14, 7.8, "Helvetica-Bold"))
+        lineas_campos = [
+            dividir_texto(valor, ancho - 14, 7.8, "Helvetica-Bold")
             for (_, valor), ancho in zip(campos, anchos)
         ]
-        alto = max(alto_minimo, 18 + (max(cantidades) * 8.5))
-        y = asegurar_espacio(y, alto + 4)
-        posicion_x = margen
-
-        for (label, valor), ancho in zip(campos, anchos):
-            campo_caja(label, valor, posicion_x, y, ancho, alto)
-            posicion_x += ancho + separacion
-
-        return y - alto - 4
+        desplazamiento = 0
+        total_lineas = max(len(lineas) for lineas in lineas_campos)
+        while desplazamiento < total_lineas:
+            y = asegurar_espacio(y, max(alto_minimo, 26.5) + 4)
+            capacidad = max(1, int((y - 58 - 4 - 18) / 8.5))
+            cantidad = min(total_lineas - desplazamiento, capacidad)
+            alto = max(alto_minimo, 18 + cantidad * 8.5)
+            posicion_x = margen
+            for (label, _), ancho, lineas in zip(campos, anchos, lineas_campos):
+                fragmento = "\n".join(lineas[desplazamiento:desplazamiento + cantidad]) or "-"
+                titulo = label if not desplazamiento else label + " (cont.)"
+                campo_caja(titulo, fragmento, posicion_x, y, ancho, alto)
+                posicion_x += ancho + separacion
+            y -= alto + 4
+            desplazamiento += cantidad
+            if desplazamiento < total_lineas:
+                y = nueva_pagina()
+        return y
 
     def encabezado_tabla(
         columnas,
@@ -1703,6 +1716,10 @@ def preventivo_pdf(request, programacion_id):
         y,
         anchos,
     ):
+
+        nonlocal cabecera_tabla_actual
+        cabecera_tabla_actual = (columnas, x, anchos)
+        y = asegurar_espacio(y, 44)
 
         altura = 17
 
@@ -1755,44 +1772,36 @@ def preventivo_pdf(request, programacion_id):
             dividir_texto(valor, ancho - 10, 7, "Helvetica")
             for valor, ancho in zip(valores, anchos)
         ]
-        alto = max(alto, 7 + (max(len(lineas) for lineas in lineas_celdas) * 8))
-        y = asegurar_espacio(y, alto + 5)
-
-        pdf.setStrokeColorRGB(
-            0.85,
-            0.87,
-            0.90,
-        )
-
-        posicion = x
-
-        for lineas, ancho in zip(
-            lineas_celdas,
-            anchos,
-        ):
-
-            pdf.rect(
-                posicion,
-                y - alto,
-                ancho,
-                alto,
-                fill=False,
-                stroke=True,
-            )
-
-            pdf.setFont(
-                "Helvetica",
-                7,
-            )
-
-            posicion_y = y - 10
-            for linea in lineas:
-                pdf.drawString(posicion + 5, posicion_y, linea)
-                posicion_y -= 8
-
-            posicion += ancho
-
-        return y - alto
+        desplazamiento = 0
+        total_lineas = max(len(lineas) for lineas in lineas_celdas)
+        while desplazamiento < total_lineas:
+            if y - max(alto, 15) < 58:
+                y = nueva_pagina()
+                if cabecera_tabla_actual:
+                    columnas, tabla_x, tabla_anchos = cabecera_tabla_actual
+                    y = encabezado_tabla(columnas, tabla_x, y, tabla_anchos)
+            capacidad = max(1, int((y - 58 - 7) / 8))
+            cantidad = min(total_lineas - desplazamiento, capacidad)
+            alto_fragmento = max(alto, 7 + cantidad * 8)
+            pdf.setStrokeColorRGB(0.85, 0.87, 0.90)
+            posicion = x
+            for lineas, ancho in zip(lineas_celdas, anchos):
+                pdf.rect(posicion, y - alto_fragmento, ancho, alto_fragmento,
+                         fill=False, stroke=True)
+                pdf.setFont("Helvetica", 7)
+                posicion_y = y - 10
+                for linea in lineas[desplazamiento:desplazamiento + cantidad]:
+                    pdf.drawString(posicion + 5, posicion_y, linea)
+                    posicion_y -= 8
+                posicion += ancho
+            y -= alto_fragmento
+            desplazamiento += cantidad
+            if desplazamiento < total_lineas:
+                y = nueva_pagina()
+                if cabecera_tabla_actual:
+                    columnas, tabla_x, tabla_anchos = cabecera_tabla_actual
+                    y = encabezado_tabla(columnas, tabla_x, y, tabla_anchos)
+        return y
 
     # =====================================================
     # INICIO DOCUMENTO
@@ -1807,7 +1816,7 @@ def preventivo_pdf(request, programacion_id):
     # =====================================================
 
     y = seccion(
-        "1. INFORMACIÓN GENERAL",
+        "INFORMACIÓN GENERAL",
         y,
     )
 
@@ -1885,6 +1894,9 @@ def preventivo_pdf(request, programacion_id):
 
     if es_borrador and programacion.observaciones:
 
+        y -= 6
+        y = asegurar_espacio(y, 38)
+
         pdf.setFont(
             "Helvetica-Bold",
             7.5,
@@ -1912,54 +1924,11 @@ def preventivo_pdf(request, programacion_id):
         y -= 6
 
     # =====================================================
-    # 2. REVISIÓN GENERAL
-    # =====================================================
-
-    y = seccion(
-        "2. REVISIÓN GENERAL",
-        y,
-    )
-
-    revision_control = (
-        preventivo.control_nivel
-        if preventivo
-        else "-"
-    )
-
-    revision_tablero = (
-        preventivo.tablero_electrico
-        if preventivo
-        else "-"
-    )
-
-    novedades = (
-        preventivo.novedades
-        if preventivo
-        else "-"
-    )
-
-    # Revisión general en columnas de altura variable para conservar el texto.
-    ancho_revision = (ancho_util - 16) / 3
-
-    campos_revision = [
-        ("Control de nivel", revision_control),
-        ("Tablero eléctrico", revision_tablero),
-        ("Novedades", novedades),
-    ]
-
-    y = fila_campos(
-        campos_revision,
-        y,
-        [ancho_revision, ancho_revision, ancho_revision],
-        separacion=8,
-        alto_minimo=34,
-    )
-    # =====================================================
     # 3. EQUIPOS
     # =====================================================
 
     y = seccion(
-        "3. EQUIPOS REVISADOS",
+        "1. BOMBAS Y MEDICIONES",
         y,
     )
 
@@ -1975,9 +1944,9 @@ def preventivo_pdf(request, programacion_id):
 
         y = encabezado_tabla(
             [
-                "Equipo",
-                "Voltaje",
-                "Corriente",
+                "Bomba / Equipo",
+                "Voltaje (V)",
+                "Corriente (A)",
                 "Estado",
                 "Observaciones",
             ],
@@ -2033,7 +2002,7 @@ def preventivo_pdf(request, programacion_id):
     # =====================================================
 
     y = seccion(
-        "4. REVISIÓN DE COMPONENTES HIDRÁULICOS",
+        "2. ACCESORIOS HIDRÁULICOS",
         y,
     )
 
@@ -2090,12 +2059,19 @@ def preventivo_pdf(request, programacion_id):
 
         y -= 18
 
+    y = seccion("3. CONTROLES DE NIVEL", y)
+    y = fila_campos(
+        [("Observaciones", preventivo.control_nivel if preventivo else "-")],
+        y, [ancho_util], alto_minimo=34,
+    )
+    y -= 6
+
     # =====================================================
-    # 5. TANQUES HIDRONEUMÁTICOS
+    # 4. TANQUES HIDRONEUMÁTICOS
     # =====================================================
 
     y = seccion(
-        "5. TANQUES HIDRONEUMÁTICOS",
+        "4. TANQUES HIDRONEUMÁTICOS",
         y,
     )
 
@@ -2161,52 +2137,44 @@ def preventivo_pdf(request, programacion_id):
 
         y -= 18
 
+    y = seccion("5. TABLERO ELÉCTRICO", y)
+    y = fila_campos(
+        [("Observaciones", preventivo.tablero_electrico if preventivo else "-")],
+        y, [ancho_util], alto_minimo=34,
+    )
+    y -= 6
+
+    y = seccion("6. NOVEDADES", y)
+    y = fila_campos(
+        [("Observaciones", preventivo.novedades if preventivo else "-")],
+        y, [ancho_util], alto_minimo=34,
+    )
+    y -= 6
+
     # =====================================================
     # 6. RECIBIDO DEL SERVICIO
     # =====================================================
 
-    y = seccion(
-        "6. RECIBIDO DEL SERVICIO",
-        y,
+    recibe = preventivo.persona_recibe if preventivo else "-"
+    cargo = preventivo.cargo_recibe if preventivo else "-"
+    alto_datos_recibido = max(30, 18 + max(
+        len(dividir_texto(recibe, ancho_caja - 14, 7.8, "Helvetica-Bold")),
+        len(dividir_texto(cargo, ancho_caja - 14, 7.8, "Helvetica-Bold")),
+    ) * 8.5)
+    # Reserve the complete receipt block before drawing its title or signatures.
+    y = asegurar_espacio(y, 20 + alto_datos_recibido + 4 + 64)
+    y = seccion("7. PERSONAL Y RECIBIDO DEL SERVICIO", y)
+    y = fila_campos(
+        [("PERSONA QUE RECIBE", recibe), ("CARGO", cargo)],
+        y, [ancho_caja, ancho_caja], separacion=espacio,
     )
-
-    recibe = "-"
-    cargo = "-"
-
-    if preventivo:
-        recibe = preventivo.persona_recibe or "-"
-        cargo = preventivo.cargo_recibe or "-"
-
-    # -----------------------------------------------------
-    # DATOS DE QUIEN RECIBE
-    # -----------------------------------------------------
-
-    campo_caja(
-        "PERSONA QUE RECIBE",
-        recibe,
-        margen,
-        y,
-        ancho_caja,
-        28,
-    )
-
-    campo_caja(
-        "CARGO",
-        cargo,
-        margen + ancho_caja + espacio,
-        y,
-        ancho_caja,
-        28,
-    )
-
-    # Bajamos para ubicar las firmas debajo de los datos.
-    y -= 34
+    y = asegurar_espacio(y, 64)
 
     # =====================================================
     # FIRMA / SOPORTE Y TÉCNICO RESPONSABLE
     # =====================================================
 
-    alto_firma = 34
+    alto_firma = 64
 
     pdf.setStrokeColorRGB(
         0.75,
@@ -2253,9 +2221,9 @@ def preventivo_pdf(request, programacion_id):
                 pdf.drawImage(
                     ruta_firma,
                     margen + 8,
-                    y - 31,
-                    width=115,
-                    height=18,
+                    y - alto_firma + 8,
+                    width=ancho_caja - 16,
+                    height=alto_firma - 24,
                     preserveAspectRatio=True,
                     mask="auto",
                 )
@@ -2343,7 +2311,7 @@ def preventivo_pdf(request, programacion_id):
 
     if not es_borrador:
         # El QR solo forma parte del informe definitivo aprobado.
-        y = asegurar_espacio(y - 48, 68)
+        y = asegurar_espacio(y - alto_firma - 12, 68)
         url_verificacion = request.build_absolute_uri(
             reverse("verificar_preventivo", args=[preventivo.codigo_verificacion])
         )

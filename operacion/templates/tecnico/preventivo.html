@@ -4,6 +4,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mantenimiento Preventivo | SIGOB 7x24</title>
 
 <style>
@@ -261,7 +262,7 @@ textarea{
 
     <div class="card">
 
-        <h2>1. Información del mantenimiento</h2>
+        <h2>Información del mantenimiento</h2>
 
         <div class="grid">
 
@@ -338,7 +339,7 @@ textarea{
 
 
     <!-- ================================================= -->
-    <!-- 2. REVISION GENERAL -->
+    <!-- 3. MEDICIONES DE EQUIPOS -->
     <!-- ================================================= -->
     <div class="acordeon abierto">
 
@@ -348,158 +349,7 @@ textarea{
         onclick="toggleAcordeon(this)">
 
         <div class="acordeon-titulo">
-            <span>2. Revisión general</span>
-
-            {% if preventivo.control_nivel or preventivo.tablero_electrico or preventivo.novedades %}
-                <span class="completado">
-                    Guardado
-                </span>
-            {% endif %}
-        </div>
-
-        <div>
-            <span class="acordeon-resumen">
-                Control de nivel, tablero y novedades
-            </span>
-
-            <span class="acordeon-icono">
-                ▼
-            </span>
-        </div>
-
-    </button>
-
-    <div class="acordeon-contenido">
-
-        <form
-            method="post"
-            enctype="multipart/form-data"
-            data-sigob-preventivo="guardar_general">
-
-            {% csrf_token %}
-
-            <input
-                type="hidden"
-                name="accion"
-                value="guardar_general">
-
-            {{ form_general.non_field_errors }}
-
-            <div class="grid">
-
-                <div>
-                    <label>
-                        {{ form_general.control_nivel.label }}
-                    </label>
-
-                    {{ form_general.control_nivel }}
-                    {{ form_general.control_nivel.errors }}
-                </div>
-
-                <div>
-                    <label>
-                        {{ form_general.tablero_electrico.label }}
-                    </label>
-
-                    {{ form_general.tablero_electrico }}
-                    {{ form_general.tablero_electrico.errors }}
-                </div>
-
-            </div>
-
-            <div style="margin-top:15px;">
-
-                <label>
-                    {{ form_general.novedades.label }}
-                </label>
-
-                {{ form_general.novedades }}
-                {{ form_general.novedades.errors }}
-
-            </div>
-
-            <div style="margin-top:15px;">
-                <label>{{ form_general.resultado_preventivo.label }}</label>
-                {{ form_general.resultado_preventivo }}
-                {{ form_general.resultado_preventivo.errors }}
-                <div class="acordeon-resumen" style="margin-top:6px;">
-                    Los componentes de esta sección son inspeccionados; no se registran como accesorios utilizados.
-                </div>
-            </div>
-
-            <hr class="separador">
-
-            <h2 style="font-size:15px;">
-                Recibido por
-            </h2>
-
-            <div class="grid">
-
-                <div>
-                    <label>
-                        {{ form_general.persona_recibe.label }}
-                    </label>
-
-                    {{ form_general.persona_recibe }}
-                    {{ form_general.persona_recibe.errors }}
-                </div>
-
-                <div>
-                    <label>
-                        {{ form_general.cargo_recibe.label }}
-                    </label>
-
-                    {{ form_general.cargo_recibe }}
-                    {{ form_general.cargo_recibe.errors }}
-                </div>
-
-            </div>
-
-            <div style="margin-top:15px;">
-
-                <label>
-                    {{ form_general.firma_recibido.label }}
-                </label>
-
-                {{ form_general.firma_recibido }}
-                {{ form_general.firma_recibido.errors }}
-
-            </div>
-
-            <button type="button" class="btn" data-ia-revisar
-                data-ia-contexto="revisión general de mantenimiento preventivo"
-                style="border:0;background:#6842a8;">
-                ✨ Revisar redacción con IA
-            </button>
-
-            <button
-                type="submit"
-                class="btn"
-                style="border:0;">
-
-                Guardar revisión general
-
-            </button>
-
-        </form>
-
-    </div>
-
-</div>
-
-
-    <!-- ================================================= -->
-    <!-- 3. MEDICIONES DE EQUIPOS -->
-    <!-- ================================================= -->
-    <div class="acordeon">
-
-    <button
-        type="button"
-        class="acordeon-header"
-        onclick="toggleAcordeon(this)">
-
-        <div class="acordeon-titulo">
-            <span>3. Mediciones de equipos</span>
+            <span>1. Bombas y mediciones</span>
 
             {% if mediciones %}
                 <span class="completado">
@@ -674,7 +524,7 @@ textarea{
         onclick="toggleAcordeon(this)">
 
         <div class="acordeon-titulo">
-            <span>4. Revisión de componentes hidráulicos</span>
+            <span>2. Accesorios hidráulicos</span>
 
             {% if componentes %}
                 <span class="completado">
@@ -799,7 +649,23 @@ textarea{
 </div>
     
 
-    <!-- ================================================= -->
+    <div class="acordeon abierto">
+<button type="button" class="acordeon-header" onclick="toggleAcordeon(this)">
+<div class="acordeon-titulo"><span>3. Controles de nivel</span></div>
+<div><span class="acordeon-icono">▼</span></div>
+</button>
+<div class="acordeon-contenido" id="control-nivel-preventivo">
+                <div>
+                    <label>
+                        {{ form_general.control_nivel.label }}
+                    </label>
+
+                    {{ form_general.control_nivel }}
+                    {{ form_general.control_nivel.errors }}
+                </div>
+<p class="acordeon-resumen">Este campo se guarda al pulsar «Guardar revisión general» en la sección de tablero y recibido.</p>
+</div></div>
+<!-- ================================================= -->
     <!-- 5. TANQUES HIDRONEUMATICOS -->
     <!-- ================================================= -->
 
@@ -811,7 +677,7 @@ textarea{
         onclick="toggleAcordeon(this)">
 
         <div class="acordeon-titulo">
-            <span>5. Tanques hidroneumáticos</span>
+            <span>4. Tanques hidroneumáticos</span>
 
             {% if tanques %}
                 <span class="completado">
@@ -962,6 +828,151 @@ textarea{
 
 </div>
 <!-- ================================================= -->
+    <!-- 2. REVISION GENERAL -->
+    <!-- ================================================= -->
+    <div class="acordeon">
+
+    <button
+        type="button"
+        class="acordeon-header"
+        onclick="toggleAcordeon(this)">
+
+        <div class="acordeon-titulo">
+            <span>5. Tablero eléctrico, novedades y recibido</span>
+
+            {% if preventivo.control_nivel or preventivo.tablero_electrico or preventivo.novedades %}
+                <span class="completado">
+                    Guardado
+                </span>
+            {% endif %}
+        </div>
+
+        <div>
+            <span class="acordeon-resumen">
+                Tablero, novedades, resultado y firma
+            </span>
+
+            <span class="acordeon-icono">
+                ▼
+            </span>
+        </div>
+
+    </button>
+
+    <div class="acordeon-contenido">
+
+        <form
+            method="post"
+            enctype="multipart/form-data"
+            id="form-general-preventivo"
+            data-sigob-preventivo="guardar_general">
+
+            {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="accion"
+                value="guardar_general">
+
+            {{ form_general.non_field_errors }}
+
+            <div class="grid">
+
+
+
+                <div>
+                    <label>
+                        5. Tablero eléctrico
+                    </label>
+
+                    {{ form_general.tablero_electrico }}
+                    {{ form_general.tablero_electrico.errors }}
+                </div>
+
+            </div>
+
+            <div style="margin-top:15px;">
+
+                <label>
+                    6. Novedades
+                </label>
+
+                {{ form_general.novedades }}
+                {{ form_general.novedades.errors }}
+
+            </div>
+
+            <div style="margin-top:15px;">
+                <label>{{ form_general.resultado_preventivo.label }}</label>
+                {{ form_general.resultado_preventivo }}
+                {{ form_general.resultado_preventivo.errors }}
+                <div class="acordeon-resumen" style="margin-top:6px;">
+                    Los componentes de esta sección son inspeccionados; no se registran como accesorios utilizados.
+                </div>
+            </div>
+
+            <hr class="separador">
+
+            <h2 style="font-size:15px;">
+                7. Personal y recibido
+            </h2>
+
+            <div class="grid">
+
+                <div>
+                    <label>
+                        {{ form_general.persona_recibe.label }}
+                    </label>
+
+                    {{ form_general.persona_recibe }}
+                    {{ form_general.persona_recibe.errors }}
+                </div>
+
+                <div>
+                    <label>
+                        {{ form_general.cargo_recibe.label }}
+                    </label>
+
+                    {{ form_general.cargo_recibe }}
+                    {{ form_general.cargo_recibe.errors }}
+                </div>
+
+            </div>
+
+            <div style="margin-top:15px;">
+
+                <label>
+                    {{ form_general.firma_recibido.label }}
+                </label>
+
+                {{ form_general.firma_recibido }}
+                {{ form_general.firma_recibido.errors }}
+
+            </div>
+
+            <button type="button" class="btn" data-ia-revisar
+                data-ia-contexto="revisión general de mantenimiento preventivo"
+                style="border:0;background:#6842a8;">
+                ✨ Revisar redacción con IA
+            </button>
+
+            <button
+                type="submit"
+                class="btn"
+                style="border:0;">
+
+                Guardar revisión general
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+    <!-- ================================================= -->
 <!-- FINALIZAR MANTENIMIENTO -->
 <!-- ================================================= -->
 
@@ -1028,6 +1039,10 @@ textarea{
 
 </div>
 <script>
+// Associate the level-control widget with its original form, preserving its name and validation.
+document.querySelectorAll('#control-nivel-preventivo input, #control-nivel-preventivo select, #control-nivel-preventivo textarea').forEach(function(campo) {
+    campo.setAttribute('form', 'form-general-preventivo');
+});
 function toggleAcordeon(boton){
     const acordeon = boton.closest(".acordeon");
     acordeon.classList.toggle("abierto");

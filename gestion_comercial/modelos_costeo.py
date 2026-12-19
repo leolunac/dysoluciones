@@ -34,9 +34,15 @@ class CosteoServicio(models.Model):
     valor_utilidad = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     cotizacion = models.ForeignKey('Cotizacion', on_delete=models.PROTECT, null=True, blank=True)
     cotizacion_snapshot = models.JSONField(default=dict)
-    modalidad = models.CharField(max_length=15, choices=[('COSTOS', 'Costos más administración y utilidad'), ('COTIZACION', 'Valor global de cotización')], default='COSTOS')
+    modalidad = models.CharField(max_length=15, choices=[('COSTOS', 'Base de cobro más administración y utilidad'), ('COTIZACION', 'Valor global de cotización')], default='COSTOS')
     alcance_revisado = models.BooleanField(default=False)
     observaciones_alcance = models.TextField(blank=True)
+
+
+    @property
+    def base_cobro_total(self):
+        from decimal import Decimal
+        return sum((linea.subtotal_base_cobro for linea in self.lineas.all() if linea.cobrable), Decimal('0.00'))
 
 
 class LineaCosteo(models.Model):
@@ -47,6 +53,8 @@ class LineaCosteo(models.Model):
     cantidad_real = models.DecimalField(max_digits=12, decimal_places=4)
     cantidad = models.DecimalField(max_digits=10, decimal_places=2)
     costo_unitario = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    # NULL conserva el calculo anterior hasta que el autor guarda una nueva base.
+    base_cobro_unitario = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     costo_confirmado = models.BooleanField(default=False)
     cobrable = models.BooleanField(default=True)
     observaciones = models.TextField(blank=True)
@@ -54,6 +62,15 @@ class LineaCosteo(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['costeo', 'clave'], name='costeo_linea_origen_unico')]
         ordering = ['pk']
+
+    @property
+    def base_unitaria_efectiva(self):
+        return self.costo_unitario if self.base_cobro_unitario is None else self.base_cobro_unitario
+
+    @property
+    def subtotal_base_cobro(self):
+        from decimal import Decimal, ROUND_HALF_UP
+        return (self.cantidad * self.base_unitaria_efectiva).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
 
     @property
     def costo(self):

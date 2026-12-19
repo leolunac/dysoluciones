@@ -73,12 +73,13 @@ def preparar_costeo(request, informe_id):
     return render(request,'gestion_comercial/costeo_preparar.html',dict(form=form,informe=informe))
 
 
-def render_costeo(request, liq, ajustes=None, formularios=None, adicional=None, concepto=None, status=200):
+def render_costeo(request, liq, ajustes=None, formularios=None, adicional=None, concepto=None, status=200, error_revision=None):
     c=CosteoServicio.objects.select_related('configuracion','informe_origen','cotizacion').get(liquidacion=liq)
     lineas=list(c.lineas.select_related('detalle').order_by('pk'))
     if formularios is None:
         formularios=[LineaCosteoForm(linea=l,prefix=f'linea_{l.pk}') for l in lineas]
     context=dict(liquidacion=liq,costeo=c,filas=list(zip(lineas,formularios)),
+        error_revision=error_revision, usuario_accion=request.user.username,
         ajustes=ajustes or AjustesCosteoForm(costeo=c),
         adicional=adicional or AgregarConceptoForm(initial={'version':c.version}),
         puede_editar=edita(request.user,liq), origen_vigente=origen_vigente(c),
@@ -131,15 +132,42 @@ def detalle_costeo(request,liquidacion_id):
 @require_POST
 def estado_costeo(request,liquidacion_id):
     exigir_consulta(request.user)
+    accion = request.POST.get('accion', '').strip()
+    if accion not in {'enviar', 'aprobar', 'devolver', 'facturacion', 'facturada'}:
+        liq = get_object_or_404(Liquidacion, pk=liquidacion_id)
+        aviso = 'No se recibio una accion valida. Recargue el detalle y utilice el boton correspondiente.'
+        messages.error(request, aviso)
+        return render_costeo(request, liq, status=400, error_revision=aviso)
     try:
-        cambiar_estado(liquidacion_id,request.user,request.POST.get('version'),request.POST.get('accion'),
-            request.POST.get('observacion',''),request.POST.get('numero_factura',''))
-        messages.success(request,'Estado actualizado.')
+        cambiar_estado(liquidacion_id, request.user, request.POST.get('version'), accion,
+            request.POST.get('observacion', ''), request.POST.get('numero_factura', ''))
+        confirmaciones = {
+            'enviar': 'Liquidacion enviada a revision correctamente.',
+            'aprobar': 'Liquidacion aprobada correctamente.',
+            'devolver': 'Liquidacion devuelta para correccion.',
+            'facturacion': 'Liquidacion enviada a facturacion correctamente.',
+            'facturada': 'Numero de factura registrado correctamente.',
+        }
+        messages.success(request, confirmaciones[accion])
     except ValidationError as exc:
-        liq=get_object_or_404(Liquidacion,pk=liquidacion_id)
-        messages.error(request,' '.join(exc.messages))
-        return render_costeo(request,liq,status=409)
-    return redirect('gestion_comercial:detalle_costeo',liquidacion_id=liquidacion_id)
+        liq = get_object_or_404(Liquidacion, pk=liquidacion_id)
+        aviso = ' '.join(exc.messages)
+        if 'Confirme la revisión de cotización, contrato y alcance' in aviso:
+            aviso = 'Falta confirmar el alcance. Marque la casilla de verificacion y pulse Guardar costos y calculo antes de enviar.'
+        messages.error(request, aviso)
+        return render_costeo(request, liq, status=409, error_revision=aviso)
+    except PermissionDenied:
+        liq = get_object_or_404(Liquidacion, pk=liquidacion_id)
+        aviso = (
+            f'La accion no fue autorizada para la sesion actual: {request.user.username}. '
+            f'Estado actual: {liq.get_estado_display()}. '
+            'Para enviar un borrador debe usar la cuenta de Facturacion o Auxiliar que lo preparo. '
+            'Si cambio de usuario en otra pestana, vuelva a iniciar sesion con la cuenta correspondiente y recargue el detalle.'
+        )
+        messages.error(request, aviso)
+        return render_costeo(request, liq, status=403, error_revision=aviso)
+    return redirect('gestion_comercial:detalle_costeo', liquidacion_id=liquidacion_id)
+
 
 
 @login_required

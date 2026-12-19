@@ -65,10 +65,12 @@ def recalcular_costeo(liq):
     c = CosteoServicio.objects.get(liquidacion_id=liq.pk)
     totales = {k: Decimal(0) for k in ('MATERIAL', 'MANO_OBRA', 'HORA_ADICIONAL', 'TRANSPORTE', 'AUXILIO', 'OTRO')}
     costo = Decimal(0)
+    costo_cobrable = Decimal(0)
     for linea in c.lineas.select_related('detalle'):
         costo += linea.costo
         if linea.cobrable:
-            totales[linea.detalle.tipo] += linea.costo
+            costo_cobrable += linea.costo
+            totales[linea.detalle.tipo] += linea.subtotal_base_cobro
     cobrable = sum(totales.values(), Decimal(0))
     adm = dinero(cobrable*c.administracion/100)
     util = dinero(cobrable*c.utilidad/100)
@@ -78,7 +80,7 @@ def recalcular_costeo(liq):
     else:
         base = cobrable + adm + util
     iva = dinero(base*c.iva/100)
-    if max(costo, cobrable, base, base+iva) >= Decimal('1000000000000'):
+    if max(costo, costo_cobrable, cobrable, base, base+iva) >= Decimal('1000000000000'):
         raise ValidationError('El importe excede el máximo permitido. Revise cantidades, tarifas y porcentajes.')
     valores = dict(subtotal_materiales=totales['MATERIAL'], mano_obra=totales['MANO_OBRA'],
         horas_adicionales=totales['HORA_ADICIONAL'], transporte=totales['TRANSPORTE'],
@@ -87,15 +89,17 @@ def recalcular_costeo(liq):
     Liquidacion.objects.filter(pk=liq.pk).update(**valores)
     for k,v in valores.items():
         setattr(liq, k, v)
-    CosteoServicio.objects.filter(pk=c.pk).update(costo_total=costo, costo_cobrable=cobrable,
+    CosteoServicio.objects.filter(pk=c.pk).update(costo_total=costo, costo_cobrable=costo_cobrable,
         valor_administracion=adm, valor_utilidad=util)
 
 
-def nueva_linea(c, *, clave, tipo, descripcion, cantidad, costo, real=None, origen=None, cobrable=True, confirmado=True, catalogo=None):
+def nueva_linea(c, *, clave, tipo, descripcion, cantidad, costo, real=None, origen=None, cobrable=True, confirmado=True, catalogo=None, base_cobro=None):
+    base_unitaria = costo if base_cobro is None else base_cobro
     detalle = DetalleLiquidacion.objects.create(liquidacion=c.liquidacion, tipo=tipo,
-        descripcion=descripcion[:250], cantidad=cantidad, valor_unitario=costo if cobrable else 0, catalogo=catalogo)
+        descripcion=descripcion[:250], cantidad=cantidad, valor_unitario=base_unitaria if cobrable else 0, catalogo=catalogo)
     linea = LineaCosteo.objects.create(costeo=c, detalle=detalle, clave=clave, cantidad=cantidad,
-        cantidad_real=cantidad if real is None else real, costo_unitario=costo, costo_confirmado=confirmado,
+        cantidad_real=cantidad if real is None else real, costo_unitario=costo,
+        base_cobro_unitario=base_unitaria, costo_confirmado=confirmado,
         origen=origen or {}, cobrable=cobrable)
     return linea
 
@@ -124,11 +128,11 @@ def crear_costeo(informe_id, usuario, configuracion_id):
         from operacion.models import Emergencia
         Emergencia.objects.select_for_update().get(pk=informe.servicio_id)
     else:
-        informe = informes_validos().select_for_update().get(pk=informe_id)
+        informe = informes_validos().select_for_update(of=('self',)).get(pk=informe_id)
     existente = CosteoServicio.objects.filter(Q(servicio_id=informe.servicio_id) if informe.servicio_id else Q(informe_origen=informe)).first()
     if existente:
         return existente, False
-    informes = list(informes_origen(informe).select_for_update().select_related('tecnico').order_by('pk'))
+    informes = list(informes_origen(informe).select_for_update(of=('self',)).select_related('tecnico').order_by('pk'))
     if Liquidacion.objects.exclude(estado='ANULADA').filter(informes_referencia__in=informes).exists():
         raise ValidationError('Ya existe una liquidación vinculada con estos informes. Consulte el listado antes de continuar.')
     conf = ConfiguracionCosteo.objects.get(pk=configuracion_id)
@@ -146,13 +150,15 @@ def crear_costeo(informe_id, usuario, configuracion_id):
     for r in materiales:
         producto = getattr(r.consumo.accesorio, 'producto_inventario', None) if r.consumo.accesorio_id else None
         costo = producto.costo_neto_ultimo if producto and producto.costo_neto_ultimo > 0 else Decimal(0)
+        base_sugerida = producto.precio_referencia if producto and producto.precio_referencia > 0 else costo
         origen = dict(tipo='material', consumo=r.consumo_id, clasificacion=r.estado,
+            costo_sugerido=str(costo), base_sugerida=str(base_sugerida),
             cotizacion=r.cotizacion_numero_snapshot, codigo=r.codigo_snapshot,
             costo_fuente='Último costo neto de inventario' if costo else 'Costo pendiente de confirmar',
             precio_comercial=str(r.valor_unitario_sugerido) if r.valor_unitario_sugerido is not None else None)
         linea = nueva_linea(c, clave=f'material:{r.consumo_id}', tipo='MATERIAL', descripcion=r.descripcion_snapshot,
             cantidad=r.cantidad_snapshot, costo=costo, origen=origen, cobrable=r.estado=='FACTURAR',
-            confirmado=bool(costo), catalogo=r.catalogo_precio)
+            confirmado=bool(costo), catalogo=r.catalogo_precio, base_cobro=base_sugerida)
         r.detalle_liquidacion = linea.detalle
         r.save(update_fields=['detalle_liquidacion', 'actualizado'])
     nombres = {i.tecnico_id: i.tecnico.nombre for i in informes}
@@ -161,7 +167,8 @@ def crear_costeo(informe_id, usuario, configuracion_id):
             tipo='MANO_OBRA' if h['tarifa']=='normal' else 'HORA_ADICIONAL',
             descripcion=f'{nombres[h["tecnico"]]} · {TARIFAS[h["tarifa"]][0]}',
             cantidad=h['cantidad'], real=h['real'], costo=h['valor'],
-            origen=dict(tipo='tiempo', tecnico=h['tecnico'], tarifa=h['tarifa']))
+            origen=dict(tipo='tiempo', tecnico=h['tecnico'], tarifa=h['tarifa'],
+                costo_sugerido=str(h['valor']), base_sugerida=str(h['valor'])))
     liq.recalcular_totales()
     evento(c, usuario, 'Preparación desde informe técnico', dict(origen=c.origen_snapshot, reglas=reglas))
     return c, True
@@ -184,7 +191,8 @@ def avanzar_version(c):
 
 def valores_linea(linea):
     return dict(id=linea.pk, descripcion=linea.detalle.descripcion, cantidad=str(linea.cantidad),
-        costo_unitario=str(linea.costo_unitario), confirmado=linea.costo_confirmado,
+        costo_unitario=str(linea.costo_unitario), base_cobro_unitario=str(linea.base_unitaria_efectiva),
+        costo_interno=str(linea.costo), subtotal_base=str(linea.subtotal_base_cobro), confirmado=linea.costo_confirmado,
         cobrable=linea.cobrable, observaciones=linea.observaciones)
 
 
@@ -206,12 +214,15 @@ def guardar_costeo(liquidacion_id, usuario, version, form, formularios):
             raise ValidationError('La clasificación comercial de un material se conserva. No se puede cobrar nuevamente un material incluido.')
         if d['cantidad'] != linea.cantidad and not d['observaciones']:
             raise ValidationError('Explique el motivo al ajustar el tiempo o la cantidad a cobrar.')
+        if (d['costo_unitario'] != linea.costo_unitario or d['base_cobro_unitario'] != linea.base_unitaria_efectiva) and not d['observaciones'].strip():
+            raise ValidationError('Explique el ajuste del costo real o de la base de cobro.')
         linea.cantidad, linea.costo_unitario = d['cantidad'], d['costo_unitario']
+        linea.base_cobro_unitario = d['base_cobro_unitario']
         linea.cobrable, linea.costo_confirmado, linea.observaciones = d['cobrable'], d['costo_confirmado'], d['observaciones']
         linea.save()
         DetalleLiquidacion.objects.filter(pk=linea.detalle_id).update(cantidad=linea.cantidad,
-            valor_unitario=linea.costo_unitario if linea.cobrable else 0,
-            subtotal=linea.costo if linea.cobrable else 0, observaciones=linea.observaciones)
+            valor_unitario=linea.base_unitaria_efectiva if linea.cobrable else 0,
+            subtotal=linea.subtotal_base_cobro if linea.cobrable else 0, observaciones=linea.observaciones)
     d = form.cleaned_data
     cotizacion = d['cotizacion']
     if cotizacion:
@@ -253,7 +264,8 @@ def agregar_concepto(liquidacion_id, usuario, version, datos):
         raise ValidationError('Los materiales se incorporan desde el consumo informado por el técnico.')
     import uuid
     linea = nueva_linea(c, clave=f'manual:{uuid.uuid4()}', tipo=tipo, descripcion=datos['descripcion'],
-        cantidad=datos['cantidad'], costo=valor, cobrable=datos['cobrable'], origen=dict(tipo='manual', tarifa=tarifa))
+        cantidad=datos['cantidad'], costo=valor, base_cobro=datos.get('base_cobro_unitario'),
+        cobrable=datos['cobrable'], origen=dict(tipo='manual', tarifa=tarifa))
     linea.observaciones = datos['observaciones']; linea.save(update_fields=['observaciones'])
     c.alcance_revisado = False
     avanzar_version(c); liq.recalcular_totales()
@@ -311,7 +323,7 @@ def cambiar_estado(liquidacion_id, usuario, version, accion, observacion='', fac
 def actualizar_origen(liquidacion_id, usuario, version):
     """Incorpora informes nuevos; conserva el historial de la preparación anterior."""
     liq,c=bloquear(liquidacion_id,usuario,version,editar=True)
-    informes=list(informes_origen(c.informe_origen).select_for_update().select_related('tecnico').order_by('pk'))
+    informes=list(informes_origen(c.informe_origen).select_for_update(of=('self',)).select_related('tecnico').order_by('pk'))
     if not informes: raise ValidationError('Ya no hay informes válidos para este servicio.')
     if Liquidacion.objects.exclude(pk=liq.pk).exclude(estado='ANULADA').filter(informes_referencia__in=informes).exists():
         raise ValidationError('Un informe ya está vinculado con otra liquidación.')
@@ -326,9 +338,11 @@ def actualizar_origen(liquidacion_id, usuario, version):
         if c.lineas.filter(clave=f'material:{r.consumo_id}').exists(): continue
         producto=getattr(r.consumo.accesorio,'producto_inventario',None) if r.consumo.accesorio_id else None
         costo=producto.costo_neto_ultimo if producto and producto.costo_neto_ultimo>0 else Decimal(0)
+        base_sugerida=producto.precio_referencia if producto and producto.precio_referencia>0 else costo
         linea=nueva_linea(c,clave=f'material:{r.consumo_id}',tipo='MATERIAL',descripcion=r.descripcion_snapshot,
-            cantidad=r.cantidad_snapshot,costo=costo,cobrable=r.estado=='FACTURAR',confirmado=bool(costo),
+            cantidad=r.cantidad_snapshot,costo=costo,base_cobro=base_sugerida,cobrable=r.estado=='FACTURAR',confirmado=bool(costo),
             catalogo=r.catalogo_precio,origen=dict(tipo='material',consumo=r.consumo_id,clasificacion=r.estado,
+                costo_sugerido=str(costo),base_sugerida=str(base_sugerida),
                 cotizacion=r.cotizacion_numero_snapshot,codigo=r.codigo_snapshot,
                 costo_fuente='Último costo neto de inventario' if costo else 'Costo pendiente de confirmar'))
         r.detalle_liquidacion=linea.detalle;r.save(update_fields=['detalle_liquidacion','actualizado'])
@@ -341,7 +355,8 @@ def actualizar_origen(liquidacion_id, usuario, version):
     for h in horas:
         nueva_linea(c,clave=f'hora:{h["tecnico"]}:{h["tarifa"]}',tipo='MANO_OBRA' if h['tarifa']=='normal' else 'HORA_ADICIONAL',
             descripcion=f'{nombres[h["tecnico"]]} · {TARIFAS[h["tarifa"]][0]}',cantidad=h['cantidad'],real=h['real'],costo=h['valor'],
-            origen=dict(tipo='tiempo',tecnico=h['tecnico'],tarifa=h['tarifa']))
+            origen=dict(tipo='tiempo',tecnico=h['tecnico'],tarifa=h['tarifa'],
+                costo_sugerido=str(h['valor']),base_sugerida=str(h['valor'])))
     c.origen_snapshot=snapshot(informes);c.alcance_revisado=False
     liq.descripcion='\n\n'.join(i.labor_realizada for i in informes if i.labor_realizada)
     liq.diagnostico_revisado='';liq.trabajo_revisado='';liq.concepto_revisado_por=None;liq.concepto_revisado_en=None

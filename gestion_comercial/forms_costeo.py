@@ -11,7 +11,7 @@ class PublicarConfiguracionForm(forms.Form):
     nombre = forms.CharField(max_length=100, label='Nombre de la vigencia')
     vigente_desde = forms.DateField(label='Aplicar a servicios desde', widget=forms.DateInput(attrs={'type':'date'}, format='%Y-%m-%d'))
     administracion = forms.DecimalField(label='Administración predeterminada (%)', min_value=0, max_value=999, decimal_places=2)
-    utilidad = forms.DecimalField(label='Utilidad sobre el costo (%)', min_value=0, max_value=999, decimal_places=2)
+    utilidad = forms.DecimalField(label='Utilidad sobre la base de cobro (%)', min_value=0, max_value=999, decimal_places=2)
     iva = forms.DecimalField(label='IVA (%)', min_value=0, max_value=100, decimal_places=2)
     bloque_minutos = forms.ChoiceField(label='Aproximar el tiempo hacia arriba a bloques de', choices=[('15','15 minutos'),('30','30 minutos'),('60','1 hora')])
     redondeo = forms.ChoiceField(label='Cuando el técnico trabaja en varias franjas', choices=[
@@ -80,7 +80,7 @@ class CrearCosteoForm(forms.Form):
 class AjustesCosteoForm(forms.Form):
     version = forms.IntegerField(widget=forms.HiddenInput)
     administracion = forms.DecimalField(min_value=0, max_value=999, decimal_places=2, label='Administración (%)')
-    utilidad = forms.DecimalField(min_value=0, max_value=999, decimal_places=2, label='Utilidad sobre el costo (%)')
+    utilidad = forms.DecimalField(min_value=0, max_value=999, decimal_places=2, label='Utilidad sobre la base de cobro (%)')
     iva = forms.DecimalField(min_value=0, max_value=100, decimal_places=2, label='IVA (%)')
     modalidad = forms.ChoiceField(choices=CosteoServicio._meta.get_field('modalidad').choices, label='Forma de calcular el cobro')
     cotizacion = forms.ModelChoiceField(queryset=_cotizaciones_aprobadas().none(), required=False, label='Cotización aprobada internamente de esta unidad')
@@ -96,18 +96,47 @@ class AjustesCosteoForm(forms.Form):
 class LineaCosteoForm(forms.Form):
     linea_id = forms.IntegerField(widget=forms.HiddenInput)
     cantidad = forms.DecimalField(min_value=0, max_value=Decimal('99999999.99'), decimal_places=2, label='Cantidad / horas a liquidar')
-    costo_unitario = forms.DecimalField(min_value=0, max_value=Decimal('99999999999.99'), decimal_places=2, label='Costo unitario')
-    costo_confirmado = forms.BooleanField(required=False, label='Costo confirmado')
+    costo_sugerido = forms.DecimalField(required=False, disabled=True, decimal_places=2, label='Costo neto sugerido (referencia)')
+    base_sugerida = forms.DecimalField(required=False, disabled=True, decimal_places=2, label='Base sugerida antes del descuento')
+    costo_unitario = forms.DecimalField(min_value=0, max_value=Decimal('99999999999.99'), decimal_places=2, label='Costo real unitario para la empresa')
+    base_cobro_unitario = forms.DecimalField(min_value=0, max_value=Decimal('99999999999.99'), decimal_places=2, label='Base de cobro unitaria antes de porcentajes e IVA')
+    costo_confirmado = forms.BooleanField(required=False, label='Costo real confirmado')
     cobrable = forms.BooleanField(required=False, label='Cobrar por separado')
-    observaciones = forms.CharField(required=False, label='Motivo / observaciones', widget=forms.TextInput)
+    observaciones = forms.CharField(required=False, label='Motivo / soporte del ajuste', widget=forms.TextInput)
 
-    def __init__(self,*args,linea,**kwargs):
-        kwargs.setdefault('initial', dict(linea_id=linea.pk, cantidad=linea.cantidad, costo_unitario=linea.costo_unitario,
-            costo_confirmado=linea.costo_confirmado, cobrable=linea.cobrable, observaciones=linea.observaciones))
-        super().__init__(*args,**kwargs)
+    def __init__(self, *args, linea, **kwargs):
+        self.linea = linea
+        inicial = dict(linea_id=linea.pk, cantidad=linea.cantidad, costo_unitario=linea.costo_unitario,
+            base_cobro_unitario=linea.base_unitaria_efectiva, costo_confirmado=linea.costo_confirmado,
+            cobrable=linea.cobrable, observaciones=linea.observaciones,
+            costo_sugerido=linea.origen.get('costo_sugerido'),
+            base_sugerida=linea.origen.get('base_sugerida'))
+        # Las sugerencias actuales no alteran los valores guardados de la liquidacion.
+        if linea.origen.get('tipo') == 'material':
+            from operacion.models import AccesorioActividad
+            consumo = AccesorioActividad.objects.select_related('accesorio__producto_inventario').filter(pk=linea.origen.get('consumo')).first()
+            producto = getattr(consumo.accesorio, 'producto_inventario', None) if consumo and consumo.accesorio_id else None
+            if producto:
+                inicial['costo_sugerido'] = producto.costo_neto_ultimo
+                inicial['base_sugerida'] = producto.precio_referencia
+        kwargs.setdefault('initial', inicial)
+        super().__init__(*args, **kwargs)
         if linea.origen.get('tipo') == 'material':
             self.fields['cantidad'].disabled = True
             self.fields['cobrable'].disabled = True
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get('linea_id') != self.linea.pk:
+            self.add_error('linea_id', 'El renglon no corresponde a esta linea de la liquidacion.')
+        cambio = (
+            datos.get('costo_unitario') is not None and datos['costo_unitario'] != self.linea.costo_unitario
+        ) or (
+            datos.get('base_cobro_unitario') is not None and datos['base_cobro_unitario'] != self.linea.base_unitaria_efectiva
+        )
+        if cambio and not (datos.get('observaciones') or '').strip():
+            self.add_error('observaciones', 'Explique el ajuste del costo real o de la base de cobro.')
+        return datos
 
 
 class AgregarConceptoForm(forms.Form):
@@ -117,5 +146,6 @@ class AgregarConceptoForm(forms.Form):
     descripcion = forms.CharField(max_length=250, label='Concepto y responsable cuando corresponda')
     cantidad = forms.DecimalField(min_value=Decimal('.01'), max_value=Decimal('99999999.99'), decimal_places=2, initial=1)
     costo_unitario = forms.DecimalField(min_value=0, max_value=Decimal('99999999999.99'), decimal_places=2, initial=0, label='Costo unitario (solo si eligió valor manual)')
+    base_cobro_unitario = forms.DecimalField(required=False, min_value=0, max_value=Decimal('99999999999.99'), decimal_places=2, label='Base de cobro unitaria (vacio: igual al costo)')
     cobrable = forms.BooleanField(required=False, initial=True, label='Cobrar por separado')
     observaciones = forms.CharField(required=True, label='Justificación / soporte', widget=forms.Textarea(attrs={'rows':2}))

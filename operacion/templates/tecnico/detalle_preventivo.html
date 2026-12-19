@@ -255,67 +255,12 @@ body{
 
 
     <!-- ================================================= -->
-    <!-- REVISION GENERAL -->
-    <!-- ================================================= -->
-
-    <div class="card">
-
-        <h2>Revisión general</h2>
-
-        {% if preventivo %}
-
-            <div class="grid">
-
-                <div>
-                    <div class="label">
-                        Control de nivel
-                    </div>
-
-                    <div>
-                        {{ preventivo.control_nivel|default:"Sin información registrada" }}
-                    </div>
-                </div>
-
-                <div>
-                    <div class="label">
-                        Tablero eléctrico
-                    </div>
-
-                    <div>
-                        {{ preventivo.tablero_electrico|default:"Sin información registrada" }}
-                    </div>
-                </div>
-
-            </div>
-
-            <div style="margin-top:16px;">
-                <div class="label">
-                    Novedades
-                </div>
-
-                <div>
-                    {{ preventivo.novedades|default:"Sin novedades registradas" }}
-                </div>
-            </div>
-
-        {% else %}
-
-            <div class="vacio">
-                No existe información general del mantenimiento.
-            </div>
-
-        {% endif %}
-
-    </div>
-
-
-    <!-- ================================================= -->
     <!-- EQUIPOS -->
     <!-- ================================================= -->
 
     <div class="card">
 
-        <h2>Equipos revisados</h2>
+        <h2>1. Bombas y mediciones</h2>
 
         {% for medicion in mediciones %}
 
@@ -369,7 +314,7 @@ body{
 
     <div class="card">
 
-        <h2>Revisión de componentes hidráulicos</h2>
+        <h2>2. Accesorios hidráulicos</h2>
 
         {% for componente in componentes %}
 
@@ -451,13 +396,16 @@ body{
     {% endif %}
 
 
-    <!-- ================================================= -->
+    <div class="card"><h2>3. Controles de nivel</h2>
+{{ preventivo.control_nivel|default:"Sin información registrada" }}
+</div>
+<!-- ================================================= -->
     <!-- TANQUES -->
     <!-- ================================================= -->
 
     <div class="card">
 
-        <h2>Tanques hidroneumáticos</h2>
+        <h2>4. Tanques hidroneumáticos</h2>
 
         {% for tanque in tanques %}
 
@@ -501,12 +449,59 @@ body{
 
 
     <!-- ================================================= -->
+    <!-- REVISION GENERAL -->
+    <!-- ================================================= -->
+
+    <div class="card">
+
+        <h2>5. Tablero eléctrico y novedades</h2>
+
+        {% if preventivo %}
+
+            <div class="grid">
+
+
+
+                <div>
+                    <div class="label">
+                        Tablero eléctrico
+                    </div>
+
+                    <div>
+                        {{ preventivo.tablero_electrico|default:"Sin información registrada" }}
+                    </div>
+                </div>
+
+            </div>
+
+            <div style="margin-top:16px;">
+                <div class="label">
+                    6. Novedades
+                </div>
+
+                <div>
+                    {{ preventivo.novedades|default:"Sin novedades registradas" }}
+                </div>
+            </div>
+
+        {% else %}
+
+            <div class="vacio">
+                No existe información general del mantenimiento.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- ================================================= -->
     <!-- RECIBIDO -->
     <!-- ================================================= -->
 
     <div class="card">
 
-        <h2>Recibido del servicio</h2>
+        <h2>7. Personal y recibido</h2>
 
         {% if preventivo %}
 
