@@ -1,4 +1,11 @@
 {% extends "base.html" %}{% block content %}{% include "guardias/_estilos.html" %}
+<style>
+.guardias__busqueda-producto {margin:8px 0 12px;padding:11px;background:#eef6fb;border:1px solid #d7e8f2;border-radius:9px;}
+.guardias__busqueda-producto label {font-size:13px;font-weight:700;display:block;margin-bottom:5px;}
+.guardias__busqueda-producto input[type="search"] {display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid #9fbfce;border-radius:7px;background:#fff;font-size:16px;color:#173d56;}
+.guardias__busqueda-producto p {margin:6px 0 0;font-size:12px;line-height:1.4;color:#526f80;}
+.guardias__campo {min-width:0;}
+</style>
 <div class="guardias">
 <header class="guardias__cabecera"><div><h1>Retirar accesorios durante la guardia</h1><p>Ejecutor: {{ turno.atencion.nombre }} · {{ turno.inicio|date:"d/m/Y H:i" }} — {{ turno.fin|date:"d/m/Y H:i" }}</p></div><a class="guardias__boton guardias__volver" href="{% url 'lista_retiros_guardia' %}">Mis retiros</a></header>
 <section class="guardias__tarjeta"><p class="guardias__asignacion">Registre lo que retira físicamente del taller, aunque después no lo use todo. Al guardar se genera una remisión y se trasladan esas cantidades de bodega a su cargo. No requiere intervención del compañero del teléfono.</p>
@@ -15,5 +22,109 @@
 <button type="submit" class="guardias__boton">Registrar retiro y generar remisión</button>
 </form></section></div>
 <template id="linea-vacia"><div class="guardias__rejilla" style="padding:12px 0;border-bottom:1px solid #e5edf3;"><div class="guardias__campo">{{ lineas.empty_form.producto.label_tag }}{{ lineas.empty_form.producto }}</div><div class="guardias__campo">{{ lineas.empty_form.cantidad.label_tag }}{{ lineas.empty_form.cantidad }}</div></div></template>
-<script>document.getElementById('otra-linea').addEventListener('click',function(){const total=document.getElementById('id_accesorios-TOTAL_FORMS');const n=Number(total.value);if(n>=20){this.disabled=true;return;}document.getElementById('lineas-retiro').insertAdjacentHTML('beforeend',document.getElementById('linea-vacia').innerHTML.replace(/__prefix__/g,String(n)));total.value=n+1;if(n+1>=20)this.disabled=true;});</script>
+<div id="datos-productos-busqueda" hidden aria-hidden="true">
+{% for producto in lineas.empty_form.producto.field.queryset %}
+<span data-producto-id="{{ producto.pk }}" data-codigo="{% if producto.accesorio %}{{ producto.accesorio.codigo }}{% else %}{{ producto.codigo }}{% endif %}" data-descripcion="{% if producto.accesorio %}{{ producto.accesorio.descripcion }}{% else %}{{ producto.descripcion }}{% endif %}"></span>
+{% endfor %}
+</div>
+<script>
+(function () {
+    'use strict';
+    const contenedor = document.getElementById('lineas-retiro');
+    const boton = document.getElementById('otra-linea');
+    const total = document.getElementById('id_accesorios-TOTAL_FORMS');
+    const plantilla = document.getElementById('linea-vacia');
+    if (!contenedor) return;
+    const datos = new Map();
+    document.querySelectorAll('#datos-productos-busqueda [data-producto-id]').forEach(function (nodo) {
+        datos.set(nodo.dataset.productoId, (nodo.dataset.codigo || '') + ' ' + (nodo.dataset.descripcion || ''));
+    });
+    function normalizar(texto) {
+        return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+    function prepararBuscador(selector) {
+        if (selector.dataset.buscadorGuardia === 'listo') return;
+        selector.dataset.buscadorGuardia = 'listo';
+        const opciones = Array.from(selector.options).map(function (opcion) {
+            return {
+                nodo: opcion.cloneNode(true),
+                busqueda: normalizar(opcion.textContent + ' ' + (datos.get(opcion.value) || ''))
+            };
+        });
+        const identificador = selector.id || selector.name.replace(/[^a-zA-Z0-9_-]/g, '-');
+        const caja = document.createElement('div');
+        caja.className = 'guardias__busqueda-producto';
+        const etiqueta = document.createElement('label');
+        etiqueta.htmlFor = identificador + '-buscar';
+        etiqueta.textContent = 'Buscar por código o nombre';
+        const buscador = document.createElement('input');
+        buscador.type = 'search';
+        buscador.id = etiqueta.htmlFor;
+        // Sin name: buscar no agrega campos ni activa filas vacias del formset.
+        buscador.placeholder = 'Ejemplo: A015, macho, unión...';
+        buscador.autocomplete = 'off';
+        buscador.setAttribute('aria-controls', selector.id);
+        const estado = document.createElement('p');
+        estado.id = identificador + '-resultado';
+        estado.setAttribute('role', 'status');
+        estado.setAttribute('aria-live', 'polite');
+        buscador.setAttribute('aria-describedby', estado.id);
+        const ayudaAnterior = selector.getAttribute('aria-describedby');
+        selector.setAttribute('aria-describedby', (ayudaAnterior ? ayudaAnterior + ' ' : '') + estado.id);
+        caja.appendChild(etiqueta);
+        caja.appendChild(buscador);
+        caja.appendChild(estado);
+        selector.parentNode.insertBefore(caja, selector);
+        function filtrar() {
+            const actual = selector.value;
+            const palabras = normalizar(buscador.value).split(' ').filter(Boolean);
+            const encontrados = opciones.filter(function (opcion) {
+                return opcion.nodo.value && palabras.every(function (palabra) { return opcion.busqueda.includes(palabra); });
+            });
+            const seleccionada = opciones.find(function (opcion) { return opcion.nodo.value === actual && actual; });
+            const conservar = seleccionada && !encontrados.some(function (opcion) { return opcion.nodo.value === actual; });
+            const fragmento = document.createDocumentFragment();
+            opciones.filter(function (opcion) { return !opcion.nodo.value; }).forEach(function (opcion) {
+                fragmento.appendChild(opcion.nodo.cloneNode(true));
+            });
+            if (conservar) {
+                const nodo = seleccionada.nodo.cloneNode(true);
+                nodo.textContent += ' (selección actual)';
+                fragmento.appendChild(nodo);
+            }
+            encontrados.forEach(function (opcion) { fragmento.appendChild(opcion.nodo.cloneNode(true)); });
+            selector.replaceChildren(fragmento);
+            selector.value = actual;
+            if (!palabras.length) {
+                estado.textContent = 'Escriba el código o parte del nombre y seleccione el accesorio en la lista.';
+            } else {
+                estado.textContent = encontrados.length
+                    ? encontrados.length + ' coincidencia(s). Seleccione el accesorio en la lista.'
+                    : 'No hay coincidencias. Revise el código o escriba otra parte del nombre.';
+            }
+            if (conservar) estado.textContent += ' Se conserva el accesorio actual hasta que seleccione otro.';
+        }
+        buscador.addEventListener('input', filtrar);
+        buscador.addEventListener('keydown', function (evento) {
+            if (evento.key === 'Enter') { evento.preventDefault(); selector.focus(); }
+        });
+        selector.addEventListener('change', filtrar);
+        filtrar();
+    }
+    function prepararFilas() {
+        contenedor.querySelectorAll('select[name$="-producto"]').forEach(prepararBuscador);
+    }
+    prepararFilas();
+    if (boton && total && plantilla) {
+        boton.addEventListener('click', function () {
+            const n = Number(total.value);
+            if (n >= 20) { this.disabled = true; return; }
+            contenedor.insertAdjacentHTML('beforeend', plantilla.innerHTML.replace(/__prefix__/g, String(n)));
+            total.value = n + 1;
+            prepararFilas();
+            if (n + 1 >= 20) this.disabled = true;
+        });
+    }
+})();
+</script>
 {% endblock %}
