@@ -704,6 +704,7 @@ class ActividadTecnicoForm(forms.ModelForm):
             "servicio",
             "remision",
             "tipo_actividad",
+            "modalidad_correctivo",
             "fecha",
             "hora_llegada",
             "hora_salida",
@@ -717,6 +718,7 @@ class ActividadTecnicoForm(forms.ModelForm):
         )
 
         widgets = {
+            "modalidad_correctivo": forms.Select(attrs={"class": "form-control"}),
             "tecnico": forms.Select(attrs={
                 "class": "form-control",
             }),
@@ -804,6 +806,7 @@ class ActividadTecnicoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         exigir_envio = kwargs.pop("exigir_envio", False)
         super().__init__(*args, **kwargs)
+        self.exigir_modalidad = exigir_envio
 
         # Los preventivos tienen su propio formulario de inspección y nunca
         # deben pasar por el formulario que registra accesorios utilizados.
@@ -826,6 +829,12 @@ class ActividadTecnicoForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+
+        if cleaned_data.get("tipo_actividad") == "CORRECTIVO":
+            if self.exigir_modalidad and not cleaned_data.get("modalidad_correctivo"):
+                self.add_error("modalidad_correctivo", "Seleccione Normal, Emergencia u Horario extendido.")
+        else:
+            cleaned_data["modalidad_correctivo"] = ""
 
         fecha = cleaned_data.get("fecha")
         hora_llegada = cleaned_data.get("hora_llegada")

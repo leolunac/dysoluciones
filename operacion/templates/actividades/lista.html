@@ -374,7 +374,9 @@
                             font-weight:600;
                             white-space:nowrap;
                         ">
-                            {{ actividad.get_tipo_actividad_display }}
+                            {{ actividad.get_tipo_actividad_display }}{% if actividad.tipo_actividad == 'CORRECTIVO' and actividad.modalidad_correctivo %}
+                            <small style="display:block;margin-top:4px;">{{ actividad.get_modalidad_correctivo_display }} · reportado por técnico</small>
+                            {% endif %}
                         </span>
                     </td>
 

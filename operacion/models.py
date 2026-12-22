@@ -1487,6 +1487,14 @@ class ActividadTecnico(models.Model):
         default="CORRECTIVO",
     )
 
+    modalidad_correctivo = models.CharField(
+        max_length=10, blank=True, default="",
+        choices=[("NORMAL", "Normal"), ("EMERGENCIA", "Emergencia"),
+                 ("EXTENDIDO", "Horario extendido")],
+        verbose_name="Modalidad reportada del correctivo",
+        help_text="Declaración del técnico, sujeta a verificación para pago.",
+    )
+
     fecha = models.DateField(
         default=timezone.localdate,
     )

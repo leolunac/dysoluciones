@@ -1,0 +1,9 @@
+{% extends 'gestion_humana/base.html' %}
+{% block gestion_humana_content %}
+<section class="gh-hero"><div><h1>Verificación de horas de técnicos</h1><p>Correctivos enviados. Horas reportadas y horas verificadas para pago.</p></div>{% if volver_nombre %}<a class="gh-btn secondary" href="{% url volver_nombre %}">{{ volver_texto }}</a>{% else %}<a class="gh-btn secondary" href="/">Inicio</a>{% endif %}</section>
+<p><a class="gh-btn" href="{% url 'gestion_humana:tablero_horas' %}">Matriz, estadísticas y descarga Excel</a></p>
+<form method="get" class="gh-card gh-form-grid">{% for field in filtro %}<div class="gh-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}<button class="gh-btn">Buscar</button></form>
+<section class="gh-card gh-table-wrap"><table class="gh-table"><thead><tr><th>Informe / fecha</th><th>Técnico / unidad</th><th>Reportado</th><th>Modalidad reportada</th><th>Verificación</th></tr></thead><tbody>
+{% for a in pagina %}<tr><td>{{ a.numero_informe }}<br>{{ a.fecha|date:'d/m/Y' }}</td><td>{{ a.tecnico }}<br>{{ a.cliente }}</td><td>{{ a.hora_llegada|time:'H:i' }} — {{ a.hora_salida|time:'H:i' }}</td><td>{{ a.get_modalidad_correctivo_display|default:'Sin clasificación histórica' }}</td><td>{% if a.revisado %}Con revisión{% else %}Pendiente{% endif %}<br><a href="{% url 'gestion_humana:revisar_horas_tecnico' a.pk %}">Abrir y verificar</a></td></tr>{% empty %}<tr><td colspan="5">No hay correctivos para estos filtros.</td></tr>{% endfor %}
+</tbody></table><p>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}. {% if pagina.has_previous %}<a href="?{{ parametros }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %} {% if pagina.has_next %}<a href="?{{ parametros }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}</p></section>
+{% endblock %}

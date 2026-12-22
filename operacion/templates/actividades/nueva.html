@@ -240,6 +240,12 @@
         </label>
         {{ form.tipo_actividad }}
     </div>
+    <div id="modalidad_correctivo_panel">
+        <label for="id_modalidad_correctivo" style="display:block;font-weight:700;margin-bottom:6px;">Modalidad del correctivo</label>
+        {{ form.modalidad_correctivo }}
+        {{ form.modalidad_correctivo.errors }}
+        <small style="display:block;margin-top:7px;">Normal: dentro de su jornada. Horario extendido: continuaba trabajando. Emergencia: lo llamaron después de salir hacia su casa. Las horas y la modalidad serán verificadas para pago.</small>
+    </div>
 
 </div>
         </section>
@@ -681,6 +687,15 @@
 document.addEventListener("DOMContentLoaded", function () {
 
     const tipoActividadSelect = document.getElementById("id_tipo_actividad");
+    function actualizarModalidadCorrectivo() {
+        const panel = document.getElementById("modalidad_correctivo_panel");
+        const campo = document.getElementById("id_modalidad_correctivo");
+        const correctivo = tipoActividadSelect && tipoActividadSelect.value === "CORRECTIVO";
+        if (panel) panel.hidden = !correctivo;
+        if (campo) campo.required = Boolean(correctivo);
+    }
+    if (tipoActividadSelect) tipoActividadSelect.addEventListener("change", actualizarModalidadCorrectivo);
+    actualizarModalidadCorrectivo();
     const avisoLavado = document.getElementById("aviso_lavado");
 
     function actualizarAvisoLavado() {

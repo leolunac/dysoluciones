@@ -273,6 +273,9 @@
 		</a>
 
 {% if acceso_reporte_administraciones %}<a href="{% url 'reporte_administraciones_panel' %}" class="btn btn-blanco">Administraciones y unidades</a>{% endif %}
+            {% if perms.gestion_humana.revisar_horas_tecnicos %}
+            <a href="{% url 'gestion_humana:horas_tecnicos' %}" class="btn btn-blanco">Verificar horas de técnicos</a>
+            {% endif %}
             <a href="/" class="btn btn-blanco">
                 Inicio
             </a>

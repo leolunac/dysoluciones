@@ -339,3 +339,8 @@ class DesprendiblePago(models.Model):
         super().clean()
         if self.periodo_inicio and self.periodo_fin and self.periodo_fin < self.periodo_inicio:
             raise ValidationError({'periodo_fin': 'La fecha final no puede ser anterior a la inicial.'})
+
+# Registro independiente; no sobrescribe ActividadTecnico ni el costeo comercial.
+from .modelos_horas import RevisionHorasTecnico
+
+from .modelos_pagos_horas import ControlPagoHoras, EventoPagoHoras

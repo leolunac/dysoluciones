@@ -1,3 +1,4 @@
+{% load horas_gerencia %}
 {% load identidad_sigob %}
 {% load reporte_administraciones_tags bienes_tags %}
 {% acceso_bienes_sigob request.user as acceso_bienes_inicio %}
@@ -622,6 +623,8 @@ body {font-size:16px;line-height:1.5}
 <div class="module-link">Abrir equipos y herramientas →</div>
 </a></div></section>
 {% endif %}</div><p id="sin-modulos" class="empty-search" hidden role="status">No encontramos módulos con ese nombre. Pruebe otra búsqueda.</p></section><section id="indicadores" class="indicators-section"><div class="directory-heading"><div><span class="eyebrow">VISTA GERENCIAL</span><h2>El pulso de la operación</h2><p>Indicadores y evolución de la información registrada en SIGOB.</p></div></div>
+    {% indicadores_horas_gerencia request %}
+
     <section class="kpi-grid">
         <div class="kpi-card kpi-blue">
             <div class="kpi-label">Servicios 7x24 registrados</div>

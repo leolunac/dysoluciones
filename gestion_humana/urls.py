@@ -1,11 +1,17 @@
 from django.urls import path
 
-from . import views, desprendibles
+from . import views, desprendibles, views_horas, tablero_horas
 
 
 app_name = "gestion_humana"
 
 urlpatterns = [
+    path("horas-tecnicos/detalle/<int:pk>/", tablero_horas.detalle, name="detalle_horas"),
+    path("horas-tecnicos/tablero/", tablero_horas.tablero, name="tablero_horas"),
+    path("horas-tecnicos/exportar/", tablero_horas.exportar, name="exportar_horas"),
+    path("horas-tecnicos/pago/<int:pk>/", tablero_horas.gestionar, name="gestionar_pago_horas"),
+    path("horas-tecnicos/", views_horas.listado, name="horas_tecnicos"),
+    path("horas-tecnicos/<int:pk>/", views_horas.revisar, name="revisar_horas_tecnico"),
     path("desprendibles/", desprendibles.administrar, name="desprendibles_administrar"),
     path("desprendibles/<int:pk>/retirar/", desprendibles.retirar_desprendible, name="desprendibles_retirar"),
     path("mis-desprendibles/", desprendibles.mis_desprendibles, name="mis_desprendibles"),

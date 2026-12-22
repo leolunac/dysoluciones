@@ -1,0 +1,21 @@
+<div class="gh-table-wrap"><table class="gh-table"><thead><tr><th>Entrada local</th><th>Salida local</th><th>Clasificación</th><th>Minutos verificados</th></tr></thead><tbody>{% for t in calculo.tramos %}<tr><td>{{ t.entrada }}</td><td>{{ t.salida }}</td><td>{{ t.tipo }}</td><td>{{ t.minutos }}</td></tr>{% endfor %}</tbody></table></div>
+<p>Tiempo real verificado: <strong>{{ calculo.minutos_reales }} minutos</strong>. Normal: {{ calculo.minutos.NORMAL }}; extendido: {{ calculo.minutos.EXTENDIDO }}; emergencia: {{ calculo.minutos.EMERGENCIA }}.</p>
+{% if calculo.minutos_emergencia_reconocidos %}<p>Emergencia reconocida con mínimo de dos horas: <strong>{{ calculo.minutos_emergencia_reconocidos }} minutos</strong>. El tiempo real permanece separado.</p>{% endif %}
+
+{% if calculo.pago_extendido %}
+{% with pago=calculo.pago_extendido %}
+{% if pago.estado == 'CALCULADO' %}
+<section style="background:#eef8f5;border:1px solid #b9dfd0;border-radius:8px;padding:14px;margin-top:12px;">
+<h3>Pago calculado de horario extendido</h3>
+<p>Sueldo mensual utilizado: <strong>$ {{ pago.salario_mensual }} COP</strong>.</p>
+<p>Valor por hora: (sueldo ÷ {{ pago.divisor }}) × {{ pago.factor }} = $ {{ pago.valor_hora }} COP.</p>
+<p>Tiempo extendido verificado: {{ pago.minutos }} minutos ({{ pago.horas }} horas).</p>
+<p><strong>Valor por horario extendido: $ {{ pago.total }} COP</strong>.</p>
+<p>Soporte del sueldo: {{ pago.soporte }}</p>
+<p class="gh-muted">Solo incluye minutos extendidos. El total usa la precisión completa y se redondea a dos decimales al final. No incluye emergencia ni gasolina y no registra un pago efectuado.</p>
+</section>
+{% elif pago.estado == 'PENDIENTE_SALARIO' %}
+<p class="gh-card gh-alert"><strong>Pago de horario extendido pendiente:</strong> falta registrar y verificar el sueldo aplicable. Las horas se conservan; no se presume un pago de cero.</p>
+{% else %}<p class="gh-muted">No hay minutos extendidos: esta fórmula no aplica. Emergencias y gasolina quedan fuera de este cálculo.</p>{% endif %}
+{% endwith %}
+{% elif calculo.minutos.EXTENDIDO %}<p class="gh-muted">Revisión histórica sin cálculo monetario. Para calcular el horario extendido, registre una nueva revisión con el sueldo y su soporte; la anterior se conserva.</p>{% endif %}
