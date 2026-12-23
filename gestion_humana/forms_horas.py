@@ -9,6 +9,7 @@ from .pagos_horas import calcular_pago_extendido
 class RevisionHorasForm(forms.Form):
     version = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
     fuente = forms.CharField(widget=forms.HiddenInput)
+    tarifa_auxilio = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
     fecha_entrada = forms.DateField(label='Fecha de entrada verificada', widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
     hora_entrada = forms.TimeField(label='Hora de entrada verificada', input_formats=['%H:%M'], widget=forms.TimeInput(format='%H:%M', attrs={'type': 'time'}))
     fecha_salida = forms.DateField(label='Fecha de salida verificada', widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
@@ -29,8 +30,15 @@ class RevisionHorasForm(forms.Form):
     verificacion = forms.CharField(label='Verificación con portería / soporte consultado', max_length=2000, widget=forms.Textarea(attrs={'rows': 2}))
     confirmado = forms.BooleanField(label='Verifiqué los horarios, las fechas festivas y, cuando aplica, el sueldo utilizado. Autorizo registrar esta revisión.')
 
+    def __init__(self,*args,**kwargs):
+        self.tarifa=kwargs.pop('tarifa',None)
+        super().__init__(*args,**kwargs)
+
     def clean(self):
         datos = super().clean()
+        version=self.tarifa.pk if self.tarifa else 0
+        if datos.get('tarifa_auxilio') is not None and datos['tarifa_auxilio']!=version:
+            raise ValidationError('Gerencia cambió el auxilio. Recargue y revise los parámetros antes de guardar.')
         campos = ('fecha_entrada', 'hora_entrada', 'fecha_salida', 'hora_salida', 'contexto')
         if all(datos.get(c) for c in campos):
             entrada = datetime.combine(datos['fecha_entrada'], datos['hora_entrada'])
@@ -43,6 +51,10 @@ class RevisionHorasForm(forms.Form):
             except ValueError as exc:
                 raise ValidationError(str(exc)) from exc
             datos.update(entrada_local=entrada, salida_local=salida)
+            self.resultado['parametros_auxilio'] = (
+                {'estado':'CONFIGURADO','version':self.tarifa.pk,'valor':str(self.tarifa.valor),
+                 'autorizado_por':self.tarifa.creado_por.get_username(),'fecha':self.tarifa.creado.isoformat()}
+                if self.tarifa else {'estado':'PENDIENTE_CONFIGURACION'})
             if not any(campo in self.errors for campo in ('salario_mensual', 'soporte_salario')):
                 try:
                     self.resultado['pago_extendido'] = calcular_pago_extendido(

@@ -4,6 +4,7 @@
 </style>
 <section class="ig-horas" id="indicadores-horas" aria-labelledby="titulo-indicadores-horas">
 <h3 id="titulo-indicadores-horas">Horario extendido: horas e importes</h3>
+<p><a class="ig-boton" href="{% url 'gestion_humana:configurar_auxilio' %}">Configurar auxilio de gasolina</a></p>
 <p class="ig-explica">Resumen gerencial de revisiones verificadas. Emergencias y gasolina todavía no tienen cálculo monetario. Calculado, aprobado y pagado son estados distintos; SIGOB no efectúa transferencias.</p>
 <form method="get" action="#indicadores-horas" class="ig-filtros">{% for campo in form_horas_gerencia %}<div>{{ campo.label_tag }}{{ campo }}<div class="ig-errores">{{ campo.errors }}</div></div>{% endfor %}<button class="ig-boton">Actualizar período</button><div class="ig-errores">{{ form_horas_gerencia.non_field_errors }}</div></form>
 {% if horas_valido %}

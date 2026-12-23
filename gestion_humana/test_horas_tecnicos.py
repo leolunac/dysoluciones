@@ -61,7 +61,7 @@ class RevisionTests(TestCase):
         self.client.force_login(self.usuario)
 
     def datos(self,**cambios):
-        d=dict(version=0,fuente=marca_fuente(self.a),fecha_entrada='2026-12-21',hora_entrada='16:30',fecha_salida='2026-12-21',hora_salida='17:30',contexto='CONTINUA',motivo='Ajuste de acuerdo con portería',verificacion='Vigilante de turno, consulta telefónica',confirmado='on',accion='guardar')
+        d=dict(version=0,tarifa_auxilio=0,fuente=marca_fuente(self.a),fecha_entrada='2026-12-21',hora_entrada='16:30',fecha_salida='2026-12-21',hora_salida='17:30',contexto='CONTINUA',motivo='Ajuste de acuerdo con portería',verificacion='Vigilante de turno, consulta telefónica',confirmado='on',accion='guardar')
         d.update(cambios);return d
 
     def test_guarda_revision_preserva_informe_y_registra_actor(self):

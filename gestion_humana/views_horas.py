@@ -14,6 +14,7 @@ from operacion.models import ActividadTecnico
 from .forms_horas import RevisionHorasForm
 from .models import RevisionHorasTecnico, ContratoLaboral, ControlPagoHoras
 from .permisos import puede_gestionar_empleados
+from .auxilio_transporte import TarifaAuxilioTransporte
 
 
 def exigir_permiso(user):
@@ -117,7 +118,9 @@ def revisar(request, pk):
         if contrato and contrato.salario and contrato.salario > 0:
             inicial.update(salario_mensual=contrato.salario,
                 soporte_salario=f'Contrato laboral #{contrato.pk}; confirmar sueldo aplicable a esta atención.')
-    form = RevisionHorasForm(request.POST if request.method == 'POST' else None, initial=inicial)
+    tarifa=TarifaAuxilioTransporte.objects.select_related('creado_por').first()
+    inicial['tarifa_auxilio']=tarifa.pk if tarifa else 0
+    form = RevisionHorasForm(request.POST if request.method == 'POST' else None, initial=inicial,tarifa=tarifa)
     resultado = None
     if request.method == 'POST' and form.is_valid():
         if form.cleaned_data['version'] != inicial['version'] or form.cleaned_data['fuente'] != inicial['fuente']:
@@ -140,4 +143,4 @@ def revisar(request, pk):
                 return redirect('gestion_humana:revisar_horas_tecnico', pk=actividad.pk)
     return render(request, 'gestion_humana/horas/revision.html', {'actividad': actividad, 'form': form,
         'historial': historial, 'ultima': ultima, 'resultado': resultado,
-        'fuente_cambiada': ultima and ultima.reporte_original != fuente(actividad)})
+        'tarifa_auxilio':tarifa,'fuente_cambiada': ultima and ultima.reporte_original != fuente(actividad)})
