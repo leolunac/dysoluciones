@@ -174,11 +174,16 @@ def editar_empleado(request, empleado_id):
 def detalle_empleado(request, empleado_id):
     exigir_gestion_humana(request.user)
     empleado = get_object_or_404(Empleado.objects.select_related("tecnico"), pk=empleado_id)
+    hoy = timezone.localdate()
+    contrato_vigente = empleado.contratos.filter(activo=True, fecha_inicio__lte=hoy).filter(
+        Q(fecha_fin__isnull=True) | Q(fecha_fin__gte=hoy)
+    ).first()
     return render(
         request,
         "gestion_humana/detalle_empleado.html",
         {
             "empleado": empleado,
+            "contrato_vigente": contrato_vigente,
             "form_contrato": ContratoLaboralForm(prefix="contrato"),
             "form_afiliacion": AfiliacionSeguridadSocialForm(prefix="afiliacion"),
             "form_certificacion": CertificacionEmpleadoForm(prefix="certificacion"),
