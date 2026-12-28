@@ -346,3 +346,5 @@ from .modelos_horas import RevisionHorasTecnico
 from .modelos_pagos_horas import ControlPagoHoras, EventoPagoHoras
 
 from .auxilio_transporte import TarifaAuxilioTransporte
+
+from .parametros_liquidacion import ParametrosLiquidacion

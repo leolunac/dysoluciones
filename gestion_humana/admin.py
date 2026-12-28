@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.db import models
+from .admin_widgets import ArchivoPrivadoAdminWidget
 
 from .models import (
     AfiliacionSeguridadSocial,
@@ -10,8 +12,15 @@ from .models import (
 )
 
 
+class AdminArchivosPrivados(admin.ModelAdmin):
+    formfield_overrides = {
+        models.FileField: {'widget': ArchivoPrivadoAdminWidget},
+        models.ImageField: {'widget': ArchivoPrivadoAdminWidget},
+    }
+
+
 @admin.register(Empleado)
-class EmpleadoAdmin(admin.ModelAdmin):
+class EmpleadoAdmin(AdminArchivosPrivados):
     list_display = (
         "numero_documento",
         "nombre_completo",
@@ -25,8 +34,8 @@ class EmpleadoAdmin(admin.ModelAdmin):
     readonly_fields = ("creado", "actualizado")
 
 
-admin.site.register(ContratoLaboral)
-admin.site.register(AfiliacionSeguridadSocial)
-admin.site.register(CertificacionEmpleado)
-admin.site.register(DocumentoEmpleado)
+admin.site.register(ContratoLaboral, AdminArchivosPrivados)
+admin.site.register(AfiliacionSeguridadSocial, AdminArchivosPrivados)
+admin.site.register(CertificacionEmpleado, AdminArchivosPrivados)
+admin.site.register(DocumentoEmpleado, AdminArchivosPrivados)
 admin.site.register(HistorialEmpleado)

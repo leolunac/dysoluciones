@@ -1,11 +1,15 @@
 from django.urls import path
 
-from . import views, desprendibles, views_horas, tablero_horas, consolidado_mensual, views_auxilio
+from . import views, desprendibles, views_horas, tablero_horas, consolidado_mensual, views_auxilio, views_liquidacion
 
 
 app_name = "gestion_humana"
 
 urlpatterns = [
+    path("horas-tecnicos/liquidar/", views_liquidacion.mensual, name="liquidacion_mensual"),
+    path("horas-tecnicos/liquidar/<int:pk>/", views_liquidacion.atencion, name="liquidar_atencion"),
+    path("horas-tecnicos/parametros/", views_liquidacion.configurar, name="parametros_liquidacion"),
+
     path("horas-tecnicos/consolidado/", consolidado_mensual.consolidado, name="consolidado_mensual"),
     path("horas-tecnicos/consolidado/excel/", consolidado_mensual.excel_consolidado, name="excel_consolidado_mensual"),
     path("horas-tecnicos/auxilio/configurar/", views_auxilio.configurar, name="configurar_auxilio"),

@@ -35,7 +35,7 @@ class IndicadoresGerenciaTests(TestCase):
         self.assertTrue(c['visible']);self.assertFalse(c['puede_detalle_horas'])
         self.assertEqual(c['atenciones']['calculado'],Decimal('12500'))
         html=Template('{% load horas_gerencia %}{% indicadores_horas_gerencia request %}').render(Context({'request':self.peticion(u)}))
-        self.assertIn('Horario extendido: horas e importes',html)
+        self.assertIn('Horario extendido y emergencias: importes',html)
         self.assertNotIn('Soporte de prueba reservado',html)
         self.assertNotIn('Abrir matriz de atenciones',html)
         self.assertFalse(u.has_perm('gestion_humana.revisar_horas_tecnicos'))

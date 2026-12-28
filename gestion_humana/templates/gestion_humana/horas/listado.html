@@ -1,5 +1,6 @@
 {% extends 'gestion_humana/base.html' %}
 {% block gestion_humana_content %}
+<p><a class="gh-btn" href="{% url 'gestion_humana:liquidacion_mensual' %}">Liquidar mes y técnico</a></p>
 <section class="gh-hero"><div><h1>Verificación de horas de técnicos</h1><p>Correctivos enviados. Horas reportadas y horas verificadas para pago.</p></div>{% if volver_nombre %}<a class="gh-btn secondary" href="{% url volver_nombre %}">{{ volver_texto }}</a>{% else %}<a class="gh-btn secondary" href="/">Inicio</a>{% endif %}</section>
 <p><a class="gh-btn" href="{% url 'gestion_humana:tablero_horas' %}">Matriz, estadísticas y descarga Excel</a></p>
 <form method="get" class="gh-card gh-form-grid">{% for field in filtro %}<div class="gh-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}<button class="gh-btn">Buscar</button></form>

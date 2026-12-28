@@ -13,7 +13,7 @@ class TarifaForm(forms.Form):
     anterior=forms.IntegerField(min_value=0,widget=forms.HiddenInput)
     valor=forms.DecimalField(label='Valor de un auxilio de gasolina (COP)',max_digits=12,decimal_places=2,min_value=Decimal('0.01'),widget=forms.NumberInput(attrs={'step':'0.01','placeholder':'Ejemplo: 10000'}))
     motivo=forms.CharField(label='Motivo de la configuración',max_length=1000,widget=forms.Textarea(attrs={'rows':2}))
-    confirmado=forms.BooleanField(label='Confirmo el valor por cada grupo de hasta dos emergencias del mismo técnico y día.')
+    confirmado=forms.BooleanField(label='Confirmo el valor por cada pareja completa de emergencias del mismo técnico y día.')
 
 
 @login_required
@@ -21,6 +21,8 @@ class TarifaForm(forms.Form):
 @require_http_methods(['GET','POST'])
 def configurar(request):
     if not es_gerencia(request.user):raise PermissionDenied('Solo Gerencia configura el auxilio.')
+    from .parametros_liquidacion import ParametrosLiquidacion
+    if ParametrosLiquidacion.objects.exists():return redirect('gestion_humana:parametros_liquidacion')
     ultima=TarifaAuxilioTransporte.objects.first()
     form=TarifaForm(request.POST if request.method=='POST' else None,
         initial={'anterior':ultima.pk if ultima else 0,'valor':ultima.valor if ultima else None})

@@ -42,11 +42,12 @@ def guardar_tarifa(usuario,valor,motivo,anterior):
     return TarifaAuxilioTransporte.objects.create(valor=valor,motivo=motivo.strip(),creado_por=usuario)
 
 
-def calcular_auxilio_diario(cantidad,valor):
+def calcular_auxilio_diario(cantidad,valor,por_auxilio=2):
     if isinstance(cantidad,bool) or not isinstance(cantidad,int) or cantidad<0:
         raise ValueError('La cantidad de emergencias debe ser un entero no negativo.')
-    ayudas=(cantidad+1)//2
-    if not ayudas:return {'emergencias':0,'auxilios':0,'total':Decimal('0'),'estado':'NO_APLICA'}
+    if type(por_auxilio) is not int or por_auxilio<1:raise ValueError('El grupo de emergencias debe ser positivo.')
+    ayudas=cantidad//por_auxilio
+    if not ayudas:return {'emergencias':cantidad,'auxilios':0,'total':Decimal('0'),'estado':'NO_APLICA'}
     if valor is None:return {'emergencias':cantidad,'auxilios':ayudas,'total':None,'estado':'PENDIENTE_VALOR'}
     valor=Decimal(str(valor))
     if not valor.is_finite() or valor<=0:raise ValueError('El valor autorizado debe ser positivo.')

@@ -7,7 +7,7 @@ from .models import ControlPagoHoras, EventoPagoHoras, RevisionHorasTecnico
 
 
 def importe_revision(revision):
-    pago=revision.clasificacion.get('pago_extendido',{})
+    pago=revision.clasificacion.get('pago_liquidacion', revision.clasificacion.get('pago_extendido',{}))
     if pago.get('estado') != 'CALCULADO':
         return None
     try:
@@ -39,7 +39,7 @@ def registrar_accion(usuario, actividad_id, revision_id, accion, *, fecha_pago=N
             raise ValidationError('Esta atención ya tiene una aprobación vigente.')
         valor=importe_revision(revision)
         if valor is None:
-            raise ValidationError('Falta un importe válido de horario extendido en la última revisión.')
+            raise ValidationError('Falta un importe válido en la última revisión de la atención.')
         valores=dict(revision=revision,estado='APROBADO',valor=valor,aprobado_por=usuario,
                      aprobado_en=timezone.now(),fecha_pago=None,referencia_pago='',pagado_por=None,registrado_pago_en=None)
         control,_=ControlPagoHoras.objects.update_or_create(actividad=actividad,defaults=valores)

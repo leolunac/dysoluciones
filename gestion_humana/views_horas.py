@@ -84,6 +84,10 @@ def listado(request):
 @require_http_methods(['GET', 'POST'])
 @transaction.atomic
 def revisar(request, pk):
+    from .parametros_liquidacion import ParametrosLiquidacion
+    if ParametrosLiquidacion.objects.exists():
+        from .views_liquidacion import atencion
+        return atencion(request, pk)
     exigir_permiso(request.user)
     qs = informes()
     if request.method == 'POST':
@@ -125,7 +129,7 @@ def revisar(request, pk):
     if request.method == 'POST' and form.is_valid():
         if form.cleaned_data['version'] != inicial['version'] or form.cleaned_data['fuente'] != inicial['fuente']:
             form.add_error(None, 'Cambió el informe o existe otra revisión. Recargue antes de guardar; sus datos no se aplicaron.')
-        elif request.POST.get('accion') == 'guardar' and ControlPagoHoras.objects.filter(
+        elif ControlPagoHoras.objects.filter(
                 actividad=actividad, estado__in=['APROBADO','PAGADO']).exists():
             form.add_error(None, 'Esta atención tiene un importe aprobado o pagado. No se cambió la revisión. Anule primero la aprobación sin pagar, si corresponde.')
         elif request.POST.get('accion') not in ('calcular', 'guardar'):

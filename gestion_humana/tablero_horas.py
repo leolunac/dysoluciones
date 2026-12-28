@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import date
+from urllib.parse import urlencode
 from decimal import Decimal
 from django import forms
 from django.contrib import messages
@@ -25,7 +26,7 @@ class FiltroTablero(forms.Form):
     hasta=forms.DateField(label='Hasta',required=False,widget=forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'}))
     tecnico=forms.ModelChoiceField(Tecnico.objects.order_by('nombre'),label='Técnico',required=False,empty_label='Todos')
     modalidad=forms.ChoiceField(required=False,choices=[('','Todas las modalidades'),('NORMAL','Normal'),('CONTINUA','Horario extendido'),('LLAMADO','Emergencia')])
-    estado=forms.ChoiceField(required=False,choices=[('','Todos los estados'),('PENDIENTE','Calculado pendiente de aprobación'),('APROBADO','Aprobado sin pagar'),('PAGADO','Pagado'),('SIN_IMPORTE','Sin importe de extendido')])
+    estado=forms.ChoiceField(required=False,choices=[('','Todos los estados'),('PENDIENTE','Calculado pendiente de aprobación'),('APROBADO','Aprobado sin pagar'),('PAGADO','Pagado'),('SIN_IMPORTE','Sin importe calculado')])
 
     def clean(self):
         d=super().clean()
@@ -64,9 +65,9 @@ def preparar(request):
         valor=importe_revision(r)
         estado=activo.estado if activo else ('PENDIENTE' if valor is not None else 'SIN_IMPORTE')
         if d.get('estado') and estado != d['estado']:continue
-        pago=r.clasificacion.get('pago_extendido',{})
+        pago=r.clasificacion.get('pago_liquidacion',r.clasificacion.get('pago_extendido',{}))
         filas.append({'revision':r,'control':activo,'estado':estado,'valor':valor,'pago':pago,
-            'etiqueta':{'PENDIENTE':'Calculado pendiente','APROBADO':'Aprobado sin pagar','PAGADO':'Pagado','SIN_IMPORTE':'Sin importe de extendido'}[estado],
+            'etiqueta':{'PENDIENTE':'Calculado pendiente','APROBADO':'Aprobado sin pagar','PAGADO':'Pagado','SIN_IMPORTE':'Sin importe calculado'}[estado],
             'entrada':timezone.localtime(r.entrada_verificada),'salida':timezone.localtime(r.salida_verificada),
             'minutos':r.clasificacion.get('minutos',{}),'salario':pago.get('salario_mensual','')})
     return filtro,filas
@@ -136,10 +137,21 @@ def gestionar(request,pk):
         except ValidationError as exc:form.add_error(None,exc)
         else:
             messages.success(request,'Acción registrada con usuario y fecha. No se efectuó ninguna transferencia desde SIGOB.')
+            from .consolidado_mensual import mes_en_curso
+            from .flujo_liquidacion import siguiente_paso,avisar_paso
+            mes=mes_en_curso(timezone.localtime(revision.entrada_verificada).date())
+            if form.cleaned_data['accion']=='APROBAR':
+                plan=siguiente_paso(request.user,mes,revision.actividad.tecnico_id)
+                avisar_paso(request,plan)
+                return redirect(plan['url'])
+            if form.cleaned_data['accion']=='ANULAR':
+                return redirect(reverse('gestion_humana:liquidar_atencion',args=[revision.actividad_id])+'?'+urlencode({'mes':mes.strftime('%Y-%m'),'tecnico':revision.actividad.tecnico_id}))
             return redirect('gestion_humana:gestionar_pago_horas',pk=pk)
+    from .views_liquidacion import regreso_atencion
+    regreso=regreso_atencion(revision.actividad,timezone.localtime(revision.entrada_verificada).date())
     return render(request,'gestion_humana/horas/gestionar_pago.html',{'revision':revision,'control':control,
         'eventos':control.eventos.select_related('usuario','revision').all() if control else [],'form':form,
-        'puede_pagos':request.user.has_perm('gestion_humana.gestionar_pagos_horas'),'valor':importe_revision(revision)})
+        'puede_pagos':request.user.has_perm('gestion_humana.gestionar_pagos_horas'),'valor':importe_revision(revision),'regreso_liquidacion':regreso})
 
 
 @login_required

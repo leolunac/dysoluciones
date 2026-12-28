@@ -8,15 +8,15 @@ from openpyxl.chart import BarChart, Reference
 
 def crear_excel(filas,kpis,tecnicos,mensual,pagos,filtros):
     libro=Workbook();res=libro.active;res.title='Resumen'
-    res.append(['SIGOB - Horario extendido, COP'])
+    res.append(['SIGOB - Horario extendido y emergencias, COP'])
     res.append(['Periodo por fecha de pago' if filtros.get('base_fecha')=='PAGO' else 'Periodo por atención verificada',str(filtros.get('desde') or 'Sin inicio'),str(filtros.get('hasta') or 'Sin fin')])
     res.append(['Técnico',str(filtros.get('tecnico') or 'Todos'),'Modalidad',filtros.get('modalidad') or 'Todas','Estado',filtros.get('estado') or 'Todos'])
     res.append(['Solo última revisión de cada informe. Calculado no significa pagado.'])
     res.append(['Indicador','Valor'])
     for etiqueta,clave in [('Informes','informes'),('Minutos extendidos','minutos_extendido'),('Calculado COP','calculado'),('Pendiente aprobación COP','pendiente'),('Aprobado sin pagar COP','aprobado'),('Pagado COP','pagado'),('Informes sin importe','sin_importe')]:res.append([etiqueta,kpis[clave]])
-    res.append(['Emergencia y gasolina no tienen cálculo monetario en este reporte.'])
+    res.append(['Incluye importes de emergencia calculados con parámetros. El transporte se consulta en el consolidado mensual.'])
     det=libro.create_sheet('Detalle')
-    det.append(['Informe','Versión','Fecha reportada','Llegada reportada','Salida reportada','Modalidad reportada','Técnico','Unidad','Entrada verificada','Salida verificada','Modalidad verificada','Minutos normales','Minutos extendidos','Minutos emergencia','Sueldo utilizado COP','Calculado extendido COP','Estado','Aprobado COP','Pagado COP','Fecha pago','Referencia pago','Revisado por','Fecha revisión','Soporte sueldo','Informe archivado de prueba'])
+    det.append(['Informe','Versión','Fecha reportada','Llegada reportada','Salida reportada','Modalidad reportada','Técnico','Unidad','Entrada verificada','Salida verificada','Modalidad verificada','Minutos normales','Minutos extendidos','Minutos emergencia','Sueldo utilizado COP','Importe calculado COP','Estado','Aprobado COP','Pagado COP','Fecha pago','Referencia pago','Revisado por','Fecha revisión','Soporte sueldo','Informe archivado de prueba'])
     for f in filas:
         r=f['revision'];c=f['control'];a=r.reporte_original
         det.append([r.actividad.numero_informe,r.version,a.get('fecha'),a.get('hora_llegada'),a.get('hora_salida'),a.get('modalidad'),r.actividad.tecnico.nombre,r.actividad.cliente.nombre,f['entrada'].replace(tzinfo=None),f['salida'].replace(tzinfo=None),r.get_contexto_display(),f['minutos'].get('NORMAL',0),f['minutos'].get('EXTENDIDO',0),f['minutos'].get('EMERGENCIA',0),Decimal(f['salario']) if f['salario'] else None,f['valor'],f['etiqueta'],c.valor if c and c.estado=='APROBADO' else None,c.valor if c and c.estado=='PAGADO' else None,c.fecha_pago if c else None,c.referencia_pago if c else '',r.revisado_por.get_username(),r.creado.astimezone(f['entrada'].tzinfo).replace(tzinfo=None),f['pago'].get('soporte',''),'Sí' if r.actividad.archivada_prueba_en else 'No'])

@@ -28,8 +28,8 @@ class CorteAuxilioTests(SimpleTestCase):
         self.assertEqual(mes_en_curso(date(2026,12,27)),date(2026,12,1))
         self.assertEqual(mes_en_curso(date(2026,12,28)),date(2027,1,1))
 
-    def test_auxilio_redondea_por_grupos_de_hasta_dos(self):
-        for n,esperado in [(0,0),(1,10000),(2,10000),(3,20000),(4,20000),(5,30000),(6,30000)]:
+    def test_auxilio_solo_por_parejas_completas(self):
+        for n,esperado in [(0,0),(1,0),(2,10000),(3,10000),(4,20000),(5,20000),(6,30000)]:
             self.assertEqual(calcular_auxilio_diario(n,10000)['total'],Decimal(esperado))
         self.assertIsNone(calcular_auxilio_diario(2,None)['total'])
         for n in (-1,True,1.5):
@@ -91,7 +91,7 @@ class ConsolidadoAuxilioTests(TestCase):
         self.assertEqual(self.client.post(url,{'anterior':t.pk,'valor':'12000','motivo':'Nuevo valor','confirmado':'on'}).status_code,302)
 
     def test_liquidadora_recibe_parametro_y_snapshot_no_cambia(self):
-        t=self.configurar();r=self.crear(contexto='LLAMADO')
+        t=self.configurar();r=self.crear(contexto='LLAMADO');self.crear(contexto='LLAMADO')
         self.assertEqual(r.clasificacion['parametros_auxilio']['valor'],'10000.00')
         self.configurar('20000')
         r.refresh_from_db();self.assertEqual(r.clasificacion['parametros_auxilio']['version'],t.pk)
@@ -142,12 +142,12 @@ class ConsolidadoAuxilioTests(TestCase):
         self.crear(aprobar=True)
         c=self.reporte().context
         self.assertEqual(c['total_emergencias'],5)
-        self.assertEqual(c['total_auxilios'],4)
-        self.assertEqual(c['total_gasolina'],Decimal('40000'))
+        self.assertEqual(c['total_auxilios'],1)
+        self.assertEqual(c['total_gasolina'],Decimal('10000'))
         self.assertEqual(c['total_valor'],Decimal('18750'))
 
     def test_dia_sin_tarifa_o_con_tarifas_distintas_es_pendiente_no_cero(self):
-        self.crear(contexto='LLAMADO')
+        self.crear(contexto='LLAMADO');self.crear(contexto='LLAMADO')
         c=self.reporte().context
         self.assertTrue(c['auxilio_pendiente']);self.assertIsNone(c['subtotal'])
         self.configurar();self.crear(contexto='LLAMADO')
@@ -162,18 +162,18 @@ class ConsolidadoAuxilioTests(TestCase):
 
     def test_excel_hojas_valores_numericos_y_no_modifica_pagos(self):
         self.configurar();r=self.crear(aprobar=True)
-        self.crear(contexto='LLAMADO')
+        self.crear(contexto='LLAMADO');self.crear(contexto='LLAMADO')
         antes=EventoPagoHoras.objects.count()
         respuesta=self.client.get(reverse('gestion_humana:excel_consolidado_mensual'),{'mes':'2026-12'})
         self.assertEqual(respuesta.status_code,200)
-        w=load_workbook(BytesIO(respuesta.content))
-        self.assertIn('Resumen mensual',w.sheetnames)
-        self.assertEqual(w['Detalle extendido'].max_row,2)
-        self.assertEqual(w['Gasolina por dia']['F2'].value,10000)
-        self.assertEqual(w['Resumen mensual']['I8'].value,18750)
-        self.assertEqual(w['Resumen mensual']['K8'].value,10000)
-        self.assertEqual(w['Resumen mensual']['L8'].value,28750)
-        self.assertIsNone(w['Emergencias pendientes']['J2'].value)
+        w=load_workbook(BytesIO(respuesta.content),data_only=True)
+        self.assertEqual(w.sheetnames,['Para Nomina','Detalle de visitas'])
+        self.assertEqual(w['Para Nomina']['F9'].value,18750)
+        self.assertEqual(w['Para Nomina']['H9'].value,10000)
+        # Las emergencias antiguas sin valor no deben convertirse en un total pagable.
+        self.assertEqual(w['Para Nomina']['G9'].value,'PENDIENTE')
+        self.assertEqual(w['Para Nomina']['I9'].value,'PENDIENTE')
+        self.assertEqual(w['Para Nomina']['I5'].value,'PENDIENTE')
         self.assertEqual(EventoPagoHoras.objects.count(),antes)
         self.assertEqual(ControlPagoHoras.objects.get(revision=r).estado,'APROBADO')
 
@@ -189,5 +189,5 @@ class ConsolidadoAuxilioTests(TestCase):
         self.tecnico.nombre='=1+2';self.tecnico.save()
         r=self.client.get(reverse('gestion_humana:excel_consolidado_mensual'),{'mes':'2026-12'})
         w=load_workbook(BytesIO(r.content))
-        self.assertEqual(w['Resumen mensual']['A8'].data_type,'s')
-        self.assertEqual(w['Resumen mensual']['A8'].value,'=1+2')
+        self.assertEqual(w['Para Nomina']['B9'].data_type,'s')
+        self.assertEqual(w['Para Nomina']['B9'].value,'=1+2')
