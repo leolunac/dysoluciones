@@ -497,6 +497,11 @@ body {font-size:16px;line-height:1.5}
                 <a class="btn btn-light" href="{% url 'centro_operaciones' %}">
                     Centro de Operaciones
                 </a>
+                {% if request.user.is_active and request.user.is_staff %}
+                <a class="btn btn-light" href="{% url 'admin:index' %}">
+                    Administración de Django
+                </a>
+                {% endif %}
             </div>
         </div>
     </header>
