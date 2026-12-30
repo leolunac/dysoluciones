@@ -119,6 +119,19 @@ def _materiales(informes, costeo=None):
     return [revisiones[c.pk] for c in consumos]
 
 
+def base_material(revision, producto, costo):
+    """La base de venta conserva el precio aprobado en la revisión comercial."""
+    precio = revision.valor_unitario_sugerido
+    if revision.estado == 'FACTURAR':
+        if precio is None or precio <= 0:
+            raise ValidationError('El material a facturar no tiene un precio comercial válido guardado. Revise su clasificación antes de preparar la liquidación.')
+        return precio
+    # Materiales incluidos o no facturables conservan su referencia, sin cobrarla.
+    if precio is not None:
+        return precio
+    return producto.precio_referencia if producto and producto.precio_referencia > 0 else costo
+
+
 @transaction.atomic
 def crear_costeo(informe_id, usuario, configuracion_id):
     if not elabora(usuario):
@@ -150,7 +163,7 @@ def crear_costeo(informe_id, usuario, configuracion_id):
     for r in materiales:
         producto = getattr(r.consumo.accesorio, 'producto_inventario', None) if r.consumo.accesorio_id else None
         costo = producto.costo_neto_ultimo if producto and producto.costo_neto_ultimo > 0 else Decimal(0)
-        base_sugerida = producto.precio_referencia if producto and producto.precio_referencia > 0 else costo
+        base_sugerida = base_material(r, producto, costo)
         origen = dict(tipo='material', consumo=r.consumo_id, clasificacion=r.estado,
             costo_sugerido=str(costo), base_sugerida=str(base_sugerida),
             cotizacion=r.cotizacion_numero_snapshot, codigo=r.codigo_snapshot,
@@ -338,7 +351,7 @@ def actualizar_origen(liquidacion_id, usuario, version):
         if c.lineas.filter(clave=f'material:{r.consumo_id}').exists(): continue
         producto=getattr(r.consumo.accesorio,'producto_inventario',None) if r.consumo.accesorio_id else None
         costo=producto.costo_neto_ultimo if producto and producto.costo_neto_ultimo>0 else Decimal(0)
-        base_sugerida=producto.precio_referencia if producto and producto.precio_referencia>0 else costo
+        base_sugerida=base_material(r, producto, costo)
         linea=nueva_linea(c,clave=f'material:{r.consumo_id}',tipo='MATERIAL',descripcion=r.descripcion_snapshot,
             cantidad=r.cantidad_snapshot,costo=costo,base_cobro=base_sugerida,cobrable=r.estado=='FACTURAR',confirmado=bool(costo),
             catalogo=r.catalogo_precio,origen=dict(tipo='material',consumo=r.consumo_id,clasificacion=r.estado,
